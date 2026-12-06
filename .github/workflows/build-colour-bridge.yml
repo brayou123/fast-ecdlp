@@ -1,26 +1,100 @@
-name: Build L57 Colour Bridge
-on: [push, workflow_dispatch]
+name: Build Position-Coloured Core
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: position-coloured-core-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 360
+    defaults:
+      run:
+        shell: bash
+        working-directory: lean
+
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
       - name: Free disk space
-        uses: jlumbroso/free-disk-space@main
+        working-directory: .
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL || true
+          df -h /
+
+      - name: Add swap
+        working-directory: .
+        run: |
+          sudo swapoff -a || true
+          dir=/mnt
+          if [ ! -d /mnt ] || [ "$(df --output=avail -BG /mnt | tail -1 | tr -dc '0-9')" -lt 20 ]; then
+            dir=/
+          fi
+          sudo fallocate -l 12G "$dir/swapfile2"
+          sudo chmod 600 "$dir/swapfile2"
+          sudo mkswap "$dir/swapfile2"
+          sudo swapon "$dir/swapfile2"
+          free -h
+          df -h / /mnt || true
+
       - name: Install elan
+        working-directory: .
         run: |
-          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          if [ ! -x "$HOME/.elan/bin/elan" ]; then
+            curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+              | sh -s -- -y --default-toolchain none
+          fi
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - name: Build
-        working-directory: lean
+
+      - name: Fetch Mathlib cache
+        run: lake exe cache get
+
+      - name: Build bridge support module
         run: |
-          lake exe cache get
-          lake build ECDLP.L57_ColourIntegerBridge
-      - name: Check axioms
+          lake -Kjobs=2 build ECDLP.L57_ColourBridgeSupport \
+            2>&1 | tee "$RUNNER_TEMP/colour-support-build.log"
+
+      - name: Build position-coloured core module
+        run: |
+          lake -Kjobs=2 build ECDLP.L57_ColourIntegerBridgeCore \
+            2>&1 | tee "$RUNNER_TEMP/colour-core-build.log"
+
+      - name: Check bridge axioms
+        run: |
+          cat > "$RUNNER_TEMP/ColourBridgeAxioms.lean" <<'LEAN'
+          import ECDLP.L57_ColourIntegerBridgeCore
+
+          #print axioms ECDLP.L57Colour.colourInteger_to_intAssign
+          #print axioms ECDLP.L57Colour.colourIntAssign_to_colourInteger
+          #print axioms ECDLP.L57Colour.colourIntAssign_to_colourInteger_roundtrip
+          LEAN
+
+          lake env lean "$RUNNER_TEMP/ColourBridgeAxioms.lean" \
+            2>&1 | tee "$RUNNER_TEMP/colour-bridge-axioms.log"
+
+          if grep -Fq 'sorryAx' "$RUNNER_TEMP/colour-bridge-axioms.log"; then
+            echo '::error::A bridge theorem depends on sorryAx.'
+            exit 1
+          fi
+
+      - name: Upload build and axiom logs
         if: always()
-        working-directory: lean
-        run: |
-          echo 'import ECDLP.L57_ColourIntegerBridge' > /tmp/AxCheck.lean
-          echo '#print axioms ECDLP.L57Colour.colour_edge_engine_fits' >> /tmp/AxCheck.lean
-          cp /tmp/AxCheck.lean .
-          lake env lean AxCheck.lean
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: position-coloured-core-logs
+          path: |
+            ${{ runner.temp }}/colour-support-build.log
+            ${{ runner.temp }}/colour-core-build.log
+            ${{ runner.temp }}/colour-bridge-axioms.log
+          if-no-files-found: ignore
+          retention-days: 30
