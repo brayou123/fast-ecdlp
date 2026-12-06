@@ -152,7 +152,7 @@ theorem colourCl_iff (I : Inst) (bW : ℕ) (sg : Fin (n + 1) → Sg)
     (xc : Fin (n + 1) → List (ℕ × Bool)) (V : ColourSlot n → ℕ)
     (hlt : ∀ s, V s < 2 ^ bW)
     (hcv : ∀ c, (I.cv c).toNat < 2 ^ bW)
-    (hoff : ∀ i, colourOffset I.X i < 2 ^ bW) :
+    (hoff : ∀ i : Fin (n + 1), colourOffset I.X i < 2 ^ bW) :
     (∀ s, ∀ jb ∈ colourCl I bW sg xc s, (V s).testBit jb.1 = jb.2) ↔
       (∀ c, V (.base (.cst c)) = (I.cv c).toNat) ∧
       (∀ i, sg i = .none → V (.base (.tg i)) = 0) ∧
@@ -195,7 +195,7 @@ theorem colourPinnedValues (I : Inst) (bW : ℕ) (sg : Fin (n + 1) → Sg)
     (xc : Fin (n + 1) → List (ℕ × Bool)) (V : ColourSlot n → ℕ)
     (hlt : ∀ s, V s < 2 ^ bW)
     (hcv : ∀ c, (I.cv c).toNat < 2 ^ bW)
-    (hoff : ∀ i, colourOffset I.X i < 2 ^ bW)
+    (hoff : ∀ i : Fin (n + 1), colourOffset I.X i < 2 ^ bW)
     (hBits : ∀ s, ∀ jb ∈ colourCl I bW sg xc s, (V s).testBit jb.1 = jb.2) :
     V (.base (.cst .one)) = 1 ∧
     V (.base (.cst .cX)) = I.X ∧
@@ -364,15 +364,15 @@ def colourTargetBound (B : ℕ) : ℕ := (n + 1) * B
 
 /-- The ordinary L44 instance uses the full union of all positional boxes. -/
 def colourTargetInst (I : Inst) (B : ℕ) : Inst :=
-  { I with X := colourTargetBound B }
+  { I with X := colourTargetBound (n := n) B }
 
 /-- Reconstruct the ordinary L44 slot valuation from a coloured valuation.
 The actual coordinate is used for every ordinary equation; its ordinary range slack
 is reconstructed from the enlarged bound instead of reusing the base-box slack. -/
 def colourTargetView (B : ℕ) (W : ColourSlot n → ℤ) : Slot n → ℤ
   | .v (.x i) => W (.actualX i)
-  | .sl (.x i) => (colourTargetBound B : ℤ) - 1 - W (.actualX i)
-  | .cst .cX => colourTargetBound B
+  | .sl (.x i) => (colourTargetBound (n := n) B : ℤ) - 1 - W (.actualX i)
+  | .cst .cX => colourTargetBound (n := n) B
   | s => W (.base s)
 
 @[simp] theorem colourTargetView_x (B : ℕ) (W : ColourSlot n → ℤ)
@@ -382,14 +382,14 @@ def colourTargetView (B : ℕ) (W : ColourSlot n → ℤ) : Slot n → ℤ
 @[simp] theorem colourTargetView_x_sl (B : ℕ) (W : ColourSlot n → ℤ)
     (i : Fin (n + 1)) :
     colourTargetView B W (.sl (.x i)) =
-      (colourTargetBound B : ℤ) - 1 - W (.actualX i) := rfl
+      (colourTargetBound (n := n) B : ℤ) - 1 - W (.actualX i) := rfl
 
 @[simp] theorem colourTargetView_cX (B : ℕ) (W : ColourSlot n → ℤ) :
-    colourTargetView B W (.cst .cX) = (colourTargetBound B : ℤ) := rfl
+    colourTargetView B W (.cst .cX) = (colourTargetBound (n := n) B : ℤ) := rfl
 
 theorem colourTargetView_constants (I : Inst) (B : ℕ) (W : ColourSlot n → ℤ)
     (hBaseConst : ∀ c, W (.base (.cst c)) = I.cv c) :
-    ∀ c, colourTargetView B W (.cst c) = (colourTargetInst I B).cv c := by
+    ∀ c, colourTargetView B W (.cst c) = (colourTargetInst (n := n) I B).cv c := by
   intro c
   cases c <;> simp [colourTargetView, colourTargetInst, colourTargetBound,
     Inst.cv, hBaseConst]
@@ -433,33 +433,24 @@ theorem colourOldForm_target_eval (sg : Fin (n + 1) → Sg) (B : ℕ)
     HVz (colourForm sg (.old c)) W =
       HVz (formF sg c) (colourTargetView B W) := by
   rw [colourOldForm_eval]
+  -- Revert the dependent side-condition before eliminating `c`.
+  -- Keeping it in the context makes the dependent match in `formL sg c`
+  -- opaque after cases, so the sign branch cannot reduce.
+  revert hNoXRange
   cases c with
   | rng a =>
-    cases a with
-    | x i => exact False.elim (hNoXRange i rfl)
-    | y i => simp [colourOldView, colourLift, colourTargetView, colourTargetBound,
-        formF, formL, tailT, bnd, HVz_mkF]
-    | sx i => simp [colourOldView, colourLift, colourTargetView, colourTargetBound,
-        formF, formL, tailT, bnd, HVz_mkF]
-    | sy i => simp [colourOldView, colourLift, colourTargetView, colourTargetBound,
-        formF, formL, tailT, bnd, HVz_mkF]
-    | w i => simp [colourOldView, colourLift, colourTargetView, colourTargetBound,
-        formF, formL, tailT, bnd, HVz_mkF]
-    | l i => simp [colourOldView, colourLift, colourTargetView, colourTargetBound,
-        formF, formL, tailT, bnd, HVz_mkF]
-    | qc i => simp [colourOldView, colourLift, colourTargetView, colourTargetBound,
-        formF, formL, tailT, bnd, HVz_mkF]
-    | q0 i => simp [colourOldView, colourLift, colourTargetView, colourTargetBound,
-        formF, formL, tailT, bnd, HVz_mkF]
-    | q1 i => simp [colourOldView, colourLift, colourTargetView, colourTargetBound,
-        formF, formL, tailT, bnd, HVz_mkF]
-    | q2 i => simp [colourOldView, colourLift, colourTargetView, colourTargetBound,
-        formF, formL, tailT, bnd, HVz_mkF]
-    | q3 i => simp [colourOldView, colourLift, colourTargetView, colourTargetBound,
-        formF, formL, tailT, bnd, HVz_mkF]
+      cases a with
+      | x i =>
+          intro hNoXRange
+          exact False.elim (hNoXRange i rfl)
+      | _ =>
+          intro _
+          simp [colourOldView, colourLift, colourTargetView, colourTargetBound,
+            formF, formL, tailT, bnd, HVz_mkF] <;> ring_nf
   | _ =>
-    simp [colourOldView, colourLift, colourTargetView, colourTargetBound,
-      formF, formL, tailT, bnd, HVz_mkF] <;> ring
+      intro _
+      simp [colourOldView, colourLift, colourTargetView, colourTargetBound,
+        formF, formL, tailT, bnd, HVz_mkF] <;> ring_nf
 
 /-- The ordinary x-range identity is automatic on the reconstructed view:
 its slack is `X_big - 1 - actualX`. -/
@@ -468,7 +459,7 @@ theorem colourTargetXRange_zero (sg : Fin (n + 1) → Sg) (B : ℕ)
     (hOne : W (.base (.cst .one)) = 1) :
     HVz (formF sg (.rng (.x i))) (colourTargetView B W) = 0 := by
   simp [formF, formL, HVz_mkF, colourTargetView, colourTargetBound, bnd, hOne]
-  ring
+    <;> ring_nf
 
 /-- All ordinary L44 identities vanish on the reconstructed valuation.
 The only exceptional old identity is the x-range identity, which is zero by
@@ -498,20 +489,20 @@ theorem colourInteger_to_intAssign (I : Inst) (bW : ℕ)
     (sg : Fin (n + 1) → Sg) (xc : Fin (n + 1) → List (ℕ × Bool))
     (V : ColourSlot n → ℕ)
     (hB : 0 < I.X)
-    (hXleP : colourTargetBound I.X ≤ I.p)
+    (hXleP : colourTargetBound (n := n) I.X ≤ I.p)
     (hlt : ∀ s, V s < 2 ^ bW)
     (hcv0 : ∀ c, 0 ≤ I.cv c)
     (hcv : ∀ c, (I.cv c).toNat < 2 ^ bW)
-    (hoff : ∀ i, colourOffset I.X i < 2 ^ bW)
+    (hoff : ∀ i : Fin (n + 1), colourOffset I.X i < 2 ^ bW)
     (hBits : ∀ s, ∀ jb ∈ colourCl I bW sg xc s, (V s).testBit jb.1 = jb.2)
     (hForms : ∀ c, HVz (colourForm sg c) (fun s => (V s : ℤ)) = 0) :
     ∃ t : ECDLP.L30.IntAssign n,
-      ECDLP.L44.IOK (colourTargetInst I I.X) t ∧
-      ECDLP.L44.SignOK (colourTargetInst I I.X) sg t ∧
+      ECDLP.L44.IOK (colourTargetInst (n := n) I I.X) t ∧
+      ECDLP.L44.SignOK (colourTargetInst (n := n) I I.X) sg t ∧
       ECDLP.L44.XB xc t ∧
       (∀ i, positionBox I.X i ((t.P i).1)) ∧
       colourTargetView I.X (fun s => (V s : ℤ)) =
-        ECDLP.L44.Vt (colourTargetInst I I.X) sg t := by
+        ECDLP.L44.Vt (colourTargetInst (n := n) I I.X) sg t := by
   let W : ColourSlot n → ℤ := fun s => (V s : ℤ)
   have hCl := (colourCl_iff I bW sg xc V hlt hcv hoff).1 hBits
   rcases hCl with ⟨hConstNat, hTgNat, hXBits, hOffsetNat⟩
@@ -549,7 +540,7 @@ theorem colourInteger_to_intAssign (I : Inst) (bW : ℕ)
   have hBaseConst : ∀ c, W (.base (.cst c)) = I.cv c := by
     intro c
     simpa [W, hConstNat c] using Int.toNat_of_nonneg (hcv0 c)
-  have hWConst : ∀ c, W' (.cst c) = (colourTargetInst I I.X).cv c :=
+  have hWConst : ∀ c, W' (.cst c) = (colourTargetInst (n := n) I I.X).cv c :=
     colourTargetView_constants I I.X W hBaseConst
   have hTg : ∀ i, sg i = .none → W' (.tg i) = 0 := by
     intro i hi
@@ -557,7 +548,7 @@ theorem colourInteger_to_intAssign (I : Inst) (bW : ℕ)
   have hTargetForms : ∀ c, HVz (formF sg c) W' = 0 :=
     colourTargetForms_zero sg I.X W hOne hForms
   obtain ⟨hIOK, hSign, hView⟩ :=
-    ECDLP.L44.corr_bwd (colourTargetInst I I.X) sg W' hWNN hWConst hTg hTargetForms
+    ECDLP.L44.corr_bwd (colourTargetInst (n := n) I I.X) sg W' hWNN hWConst hTg hTargetForms
   let t : ECDLP.L30.IntAssign n := ECDLP.L44.tOf W'
   have hXB : ECDLP.L44.XB xc t := by
     intro i jb hjb
@@ -577,7 +568,7 @@ def colourFromInt (I : Inst) (B : ℕ) (sg : Fin (n + 1) → Sg)
   | .base (.v (.x i)) => (t.P i).1 - (colourOffset B i : ℤ)
   | .base (.sl (.x i)) => (B : ℤ) - 1 - ((t.P i).1 - (colourOffset B i : ℤ))
   | .base (.cst .cX) => (B : ℤ)
-  | .base s => ECDLP.L44.Vt (colourTargetInst I B) sg t s
+  | .base s => ECDLP.L44.Vt (colourTargetInst (n := n) I B) sg t s
   | .actualX i => (t.P i).1
   | .offsetX i => (colourOffset B i : ℤ)
   | .actualSlack i => (I.p : ℤ) - 1 - (t.P i).1
@@ -588,7 +579,7 @@ canonical L44 valuation. -/
 theorem colourTargetView_fromInt (I : Inst) (B : ℕ)
     (sg : Fin (n + 1) → Sg) (t : ECDLP.L30.IntAssign n) :
     colourTargetView B (colourFromInt I B sg t) =
-      ECDLP.L44.Vt (colourTargetInst I B) sg t := by
+      ECDLP.L44.Vt (colourTargetInst (n := n) I B) sg t := by
   funext s
   cases s with
   | v a =>
@@ -609,15 +600,15 @@ theorem colourTargetView_fromInt (I : Inst) (B : ℕ)
 positional boxes produces a coloured valuation satisfying every coloured form. -/
 theorem colourFromInt_forms_zero (I : Inst) (B : ℕ)
     (sg : Fin (n + 1) → Sg) (t : ECDLP.L30.IntAssign n)
-    (hIOK : ECDLP.L44.IOK (colourTargetInst I B) t)
-    (hSign : ECDLP.L44.SignOK (colourTargetInst I B) sg t)
+    (hIOK : ECDLP.L44.IOK (colourTargetInst (n := n) I B) t)
+    (hSign : ECDLP.L44.SignOK (colourTargetInst (n := n) I B) sg t)
     (hPos : ∀ i, positionBox B i ((t.P i).1)) :
     ∀ c, HVz (colourForm sg c) (colourFromInt I B sg t) = 0 := by
   let W : ColourSlot n → ℤ := colourFromInt I B sg t
   have hOne : W (.base (.cst .one)) = 1 := by
     simp [W, colourFromInt, ECDLP.L44.Vt, colourTargetInst, Inst.cv]
   have hView : colourTargetView B W =
-      ECDLP.L44.Vt (colourTargetInst I B) sg t :=
+      ECDLP.L44.Vt (colourTargetInst (n := n) I B) sg t :=
     colourTargetView_fromInt I B sg t
   intro c
   cases c with
@@ -627,25 +618,21 @@ theorem colourFromInt_forms_zero (I : Inst) (B : ℕ)
       simp [W, colourForm, colourFormL, colourLift, colourRangeTerms,
         colourFromInt, ECDLP.L44.Vt, ECDLP.L44.Var.get,
         colourTargetInst, colourTargetBound, Inst.cv, ECDLP.L44.bnd,
-        HVz_mkF]
-      ring
+        HVz_mkF] <;> ring_nf
     · have hEq := colourOldForm_target_eval sg B c W (by
         intro i hi
         exact hx ⟨i, hi⟩)
       rw [hEq, hView]
-      exact ECDLP.L44.corr_fwd (colourTargetInst I B) sg t hIOK hSign c
+      exact ECDLP.L44.corr_fwd (colourTargetInst (n := n) I B) sg t hIOK hSign c
   | shift i =>
     rw [colourShift_eval sg i W hOne]
-    simp [W, colourFromInt]
-    ring
+    simp [W, colourFromInt] <;> ring_nf
   | actualRange i =>
     rw [colourActualRange_eval sg i W hOne]
-    simp [W, colourFromInt, ECDLP.L44.Vt, colourTargetInst, Inst.cv]
-    ring
+    simp [W, colourFromInt, ECDLP.L44.Vt, colourTargetInst, Inst.cv] <;> ring_nf
   | offsetRange i =>
     rw [colourOffsetRange_eval sg i W hOne]
-    simp [W, colourFromInt, ECDLP.L44.Vt, colourTargetInst, Inst.cv]
-    ring
+    simp [W, colourFromInt, ECDLP.L44.Vt, colourTargetInst, Inst.cv] <;> ring_nf
 
 /-- The ordinary view drops the base-box pair and auxiliary range registers.
 The shift, range identities, and pinned constants recover every dropped register,
@@ -758,16 +745,16 @@ theorem colourInteger_decode_exact (I : Inst) (bW : ℕ)
     (sg : Fin (n + 1) → Sg) (xc : Fin (n + 1) → List (ℕ × Bool))
     (V : ColourSlot n → ℕ)
     (hB : 0 < I.X)
-    (hXleP : colourTargetBound I.X ≤ I.p)
+    (hXleP : colourTargetBound (n := n) I.X ≤ I.p)
     (hlt : ∀ s, V s < 2 ^ bW)
     (hcv0 : ∀ c, 0 ≤ I.cv c)
     (hcv : ∀ c, (I.cv c).toNat < 2 ^ bW)
-    (hoff : ∀ i, colourOffset I.X i < 2 ^ bW)
+    (hoff : ∀ i : Fin (n + 1), colourOffset I.X i < 2 ^ bW)
     (hBits : ∀ s, ∀ jb ∈ colourCl I bW sg xc s, (V s).testBit jb.1 = jb.2)
     (hForms : ∀ c, HVz (colourForm sg c) (fun s => (V s : ℤ)) = 0) :
     ∃ t : ECDLP.L30.IntAssign n,
-      ECDLP.L44.IOK (colourTargetInst I I.X) t ∧
-      ECDLP.L44.SignOK (colourTargetInst I I.X) sg t ∧
+      ECDLP.L44.IOK (colourTargetInst (n := n) I I.X) t ∧
+      ECDLP.L44.SignOK (colourTargetInst (n := n) I I.X) sg t ∧
       ECDLP.L44.XB xc t ∧
       (∀ i, positionBox I.X i ((t.P i).1)) ∧
       (∀ s, colourFromInt I I.X sg t s = (V s : ℤ)) := by
@@ -794,7 +781,7 @@ theorem colourInteger_decode_exact (I : Inst) (bW : ℕ)
   have hForms₂ : ∀ c, HVz (colourForm sg c) W₂ = 0 :=
     colourFromInt_forms_zero I I.X sg t hIOK hSign hPos
   have hView₂ : colourTargetView I.X W₂ =
-      ECDLP.L44.Vt (colourTargetInst I I.X) sg t :=
+      ECDLP.L44.Vt (colourTargetInst (n := n) I I.X) sg t :=
     colourTargetView_fromInt I I.X sg t
   have hSameView : colourTargetView I.X W₁ = colourTargetView I.X W₂ :=
     hView.trans hView₂.symm
@@ -809,15 +796,15 @@ theorem colourFromInt_decode (I : Inst) (B : ℕ)
     (sg : Fin (n + 1) → Sg) (t : ECDLP.L30.IntAssign n) :
     ECDLP.L44.tOf (colourTargetView B (colourFromInt I B sg t)) = t := by
   rw [colourTargetView_fromInt]
-  exact ECDLP.L44.tOf_Vt (colourTargetInst I B) sg t
+  exact ECDLP.L44.tOf_Vt (colourTargetInst (n := n) I B) sg t
 
 /-- Nonnegativity of the reverse coloured valuation. The enlarged bound must
 fit below p so that both auxiliary p-range slacks are nonnegative. -/
 theorem colourFromInt_nonneg (I : Inst) (B : ℕ)
     (sg : Fin (n + 1) → Sg) (t : ECDLP.L30.IntAssign n)
-    (hIOK : ECDLP.L44.IOK (colourTargetInst I B) t)
-    (hVtNN : ∀ s, 0 ≤ ECDLP.L44.Vt (colourTargetInst I B) sg t s)
-    (hXleP : colourTargetBound B ≤ I.p)
+    (hIOK : ECDLP.L44.IOK (colourTargetInst (n := n) I B) t)
+    (hVtNN : ∀ s, 0 ≤ ECDLP.L44.Vt (colourTargetInst (n := n) I B) sg t s)
+    (hXleP : colourTargetBound (n := n) B ≤ I.p)
     (hPos : ∀ i, positionBox B i ((t.P i).1)) :
     ∀ s, 0 ≤ colourFromInt I B sg t s := by
   intro s
@@ -828,7 +815,8 @@ theorem colourFromInt_nonneg (I : Inst) (B : ℕ)
       cases a with
       | x i =>
         have h := (hPos i).1
-        exact le_trans (by positivity : 0 ≤ (colourOffset B i : ℤ)) h
+        change 0 ≤ (t.P i).1 - (colourOffset B i : ℤ)
+        omega
       | _ =>
         simpa [colourFromInt] using hVtNN (.v a)
     | sl a =>
@@ -860,13 +848,13 @@ theorem colourFromInt_nonneg (I : Inst) (B : ℕ)
     positivity
   | actualSlack i =>
     have hx := (hIOK.1 i).2.1
-    have hp : (colourTargetBound B : ℤ) ≤ (I.p : ℤ) := by exact_mod_cast hXleP
+    have hp : (colourTargetBound (n := n) B : ℤ) ≤ (I.p : ℤ) := by exact_mod_cast hXleP
     simp [colourFromInt]
     omega
   | offsetSlack i =>
     have ho := (hPos i).1
     have hx := (hIOK.1 i).2.1
-    have hp : (colourTargetBound B : ℤ) ≤ (I.p : ℤ) := by exact_mod_cast hXleP
+    have hp : (colourTargetBound (n := n) B : ℤ) ≤ (I.p : ℤ) := by exact_mod_cast hXleP
     have hxP : (t.P i).1 < (I.p : ℤ) := lt_of_lt_of_le hx hp
     have hoP : (colourOffset B i : ℤ) < (I.p : ℤ) := lt_of_le_of_lt ho hxP
     simp [colourFromInt]
@@ -881,15 +869,15 @@ explicit width premise `hColourLt` is the exact finite-register bound needed by
 theorem colourIntAssign_to_colourInteger (I : Inst) (bW : ℕ)
     (sg : Fin (n + 1) → Sg) (xc : Fin (n + 1) → List (ℕ × Bool))
     (t : ECDLP.L30.IntAssign n)
-    (hIOK : ECDLP.L44.IOK (colourTargetInst I I.X) t)
-    (hSign : ECDLP.L44.SignOK (colourTargetInst I I.X) sg t)
+    (hIOK : ECDLP.L44.IOK (colourTargetInst (n := n) I I.X) t)
+    (hSign : ECDLP.L44.SignOK (colourTargetInst (n := n) I I.X) sg t)
     (hXB : ECDLP.L44.XB xc t)
-    (hXleP : colourTargetBound I.X ≤ I.p)
+    (hXleP : colourTargetBound (n := n) I.X ≤ I.p)
     (hPos : ∀ i, positionBox I.X i ((t.P i).1))
-    (hVtNN : ∀ s, 0 ≤ ECDLP.L44.Vt (colourTargetInst I I.X) sg t s)
+    (hVtNN : ∀ s, 0 ≤ ECDLP.L44.Vt (colourTargetInst (n := n) I I.X) sg t s)
     (hColourLt : ∀ s, colourFromInt I I.X sg t s < (2 ^ bW : ℤ))
     (hcv : ∀ c, (I.cv c).toNat < 2 ^ bW)
-    (hoff : ∀ i, colourOffset I.X i < 2 ^ bW) :
+    (hoff : ∀ i : Fin (n + 1), colourOffset I.X i < 2 ^ bW) :
     ∃ V : ColourSlot n → ℕ,
       (∀ s, V s < 2 ^ bW) ∧
       (∀ s, ∀ jb ∈ colourCl I bW sg xc s, (V s).testBit jb.1 = jb.2) ∧
@@ -943,15 +931,15 @@ left-inverse lemma above. -/
 theorem colourIntAssign_to_colourInteger_roundtrip (I : Inst) (bW : ℕ)
     (sg : Fin (n + 1) → Sg) (xc : Fin (n + 1) → List (ℕ × Bool))
     (t : ECDLP.L30.IntAssign n)
-    (hIOK : ECDLP.L44.IOK (colourTargetInst I I.X) t)
-    (hSign : ECDLP.L44.SignOK (colourTargetInst I I.X) sg t)
+    (hIOK : ECDLP.L44.IOK (colourTargetInst (n := n) I I.X) t)
+    (hSign : ECDLP.L44.SignOK (colourTargetInst (n := n) I I.X) sg t)
     (hXB : ECDLP.L44.XB xc t)
-    (hXleP : colourTargetBound I.X ≤ I.p)
+    (hXleP : colourTargetBound (n := n) I.X ≤ I.p)
     (hPos : ∀ i, positionBox I.X i ((t.P i).1))
-    (hVtNN : ∀ s, 0 ≤ ECDLP.L44.Vt (colourTargetInst I I.X) sg t s)
+    (hVtNN : ∀ s, 0 ≤ ECDLP.L44.Vt (colourTargetInst (n := n) I I.X) sg t s)
     (hColourLt : ∀ s, colourFromInt I I.X sg t s < (2 ^ bW : ℤ))
     (hcv : ∀ c, (I.cv c).toNat < 2 ^ bW)
-    (hoff : ∀ i, colourOffset I.X i < 2 ^ bW) :
+    (hoff : ∀ i : Fin (n + 1), colourOffset I.X i < 2 ^ bW) :
     ∃ V : ColourSlot n → ℕ,
       (∀ s, V s < 2 ^ bW) ∧
       (∀ s, ∀ jb ∈ colourCl I bW sg xc s, (V s).testBit jb.1 = jb.2) ∧
@@ -964,7 +952,7 @@ theorem colourIntAssign_to_colourInteger_roundtrip (I : Inst) (bW : ℕ)
     funext hCast
   refine ⟨V, hlt, hBits, hForms, ?_⟩
   rw [hIntVal, colourTargetView_fromInt]
-  exact ECDLP.L44.tOf_Vt (colourTargetInst I I.X) sg t
+  exact ECDLP.L44.tOf_Vt (colourTargetInst (n := n) I I.X) sg t
 
 
 end ECDLP.L57Colour
