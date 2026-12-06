@@ -20,7 +20,7 @@ L30_Chain -> L30_Step` dependency branch.
 noncomputable section
 namespace ECDLP.L57Colour
 
-open Finset Factoring.Aux ECDLP.L30 ECDLP.L44
+open Finset Factoring.Aux ECDLP.L30 ECDLP.L34 ECDLP.L44
 
 variable {n : ℕ}
 /-- Original slots plus four registers per point: actual x, offset, and their range slacks. -/
@@ -47,16 +47,31 @@ def colourM : ℕ := n + 1
 without dropping the valid coordinate x=0. -/
 def colourOffset (B : ℕ) (i : Fin (n + 1)) : ℕ := i.val * B
 
-/-- On non-range equations the old x-slot is replaced by the actual-x register.
-On old range equations we retain the base x-slot, which is z_i in [0,B). -/
+/-- Relabel an old x-coordinate on equations other than its original range
+identity.  This helper is independent of the identity index. -/
+def colourLiftNonRange : Slot n → ColourSlot n
+  | .v (.x i) => .actualX i
+  | s => .base s
+
+/-- On the old x-range equation we retain the base x-slot, which is z_i in
+[0,B).  Every other constructor is listed explicitly: avoiding a wildcard
+branch here keeps reduction stable when the identity index is eliminated in
+`colourOldForm_target_eval`. -/
 def colourLift (c : Cn n) : Slot n → ColourSlot n
   | s =>
       match c with
       | .rng _ => .base s
-      | _ =>
-          match s with
-          | .v (.x i) => .actualX i
-          | _ => .base s
+      | .uEq _ => colourLiftNonRange s
+      | .curve _ => colourLiftNonRange s
+      | .s0x => colourLiftNonRange s
+      | .s0y => colourLiftNonRange s
+      | .sRx => colourLiftNonRange s
+      | .sRy => colourLiftNonRange s
+      | .e0 _ => colourLiftNonRange s
+      | .e1 _ => colourLiftNonRange s
+      | .e2 _ => colourLiftNonRange s
+      | .e3 _ => colourLiftNonRange s
+      | .sign _ => colourLiftNonRange s
 
 /-- Three-term linear equation actualX - z - offset = 0. -/
 def colourShiftTerms (i : Fin (n + 1)) :
@@ -215,7 +230,7 @@ theorem colourShift_eval_raw (sg : Fin (n + 1) → Sg) (i : Fin (n + 1))
       W (.base (.cst .one)) *
         (W (.actualX i) - W (.base (.v (.x i))) - W (.offsetX i)) := by
   simp [colourForm, colourFormL, colourShiftTerms, HVz_mkF]
-  ring
+  ring_nf
 
 /-- The useful linear equation follows only after the pinned constant is known to be one. -/
 theorem colourShift_eval (sg : Fin (n + 1) → Sg) (i : Fin (n + 1))
@@ -234,7 +249,7 @@ theorem colourActualRange_eval_raw (sg : Fin (n + 1) → Sg) (i : Fin (n + 1))
         (W (.actualX i) + W (.actualSlack i) + W (.base (.cst .one)) -
           W (.base (.cst .cp))) := by
   simp [colourForm, colourFormL, colourRangeTerms, HVz_mkF]
-  ring
+  ring_nf
 
 theorem colourActualRange_eval (sg : Fin (n + 1) → Sg) (i : Fin (n + 1))
     (W : ColourSlot n → ℤ)
@@ -252,7 +267,7 @@ theorem colourOffsetRange_eval_raw (sg : Fin (n + 1) → Sg) (i : Fin (n + 1))
         (W (.offsetX i) + W (.offsetSlack i) + W (.base (.cst .one)) -
           W (.base (.cst .cp))) := by
   simp [colourForm, colourFormL, colourRangeTerms, HVz_mkF]
-  ring
+  ring_nf
 
 theorem colourOffsetRange_eval (sg : Fin (n + 1) → Sg) (i : Fin (n + 1))
     (W : ColourSlot n → ℤ)
@@ -438,7 +453,9 @@ theorem colourTargetView_nonneg (B : ℕ) (W : ColourSlot n → ℤ)
   | tg i => exact hBase (.tg i)
   | cst c =>
     cases c with
-    | cX => simp [colourTargetView, colourTargetBound]; positivity
+    | cX =>
+        simp only [colourTargetView, colourTargetBound]
+        exact_mod_cast (Nat.zero_le ((n + 1) * B))
     | one => exact hBase (.cst .one)
     | cp => exact hBase (.cst .cp)
     | ca => exact hBase (.cst .ca)
@@ -910,7 +927,9 @@ theorem colourFromInt_nonneg (I : Inst) (B : ℕ)
       | q3 i => simpa [colourFromInt] using hVtNN (.sl (.q3 i))
     | cst c =>
       cases c with
-      | cX => simp [colourFromInt]; positivity
+      | cX =>
+          simp only [colourFromInt]
+          exact_mod_cast (Nat.zero_le B)
       | one => simpa [colourFromInt] using hVtNN (.cst .one)
       | cp => simpa [colourFromInt] using hVtNN (.cst .cp)
       | ca => simpa [colourFromInt] using hVtNN (.cst .ca)
