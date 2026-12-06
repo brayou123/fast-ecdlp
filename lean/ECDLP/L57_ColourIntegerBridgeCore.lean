@@ -20,7 +20,7 @@ L30_Chain -> L30_Step` dependency branch.
 noncomputable section
 namespace ECDLP.L57Colour
 
-open Finset ECDLP.L30 ECDLP.L44
+open Finset Factoring.Aux ECDLP.L30 ECDLP.L44
 
 variable {n : ℕ}
 /-- Original slots plus four registers per point: actual x, offset, and their range slacks. -/
@@ -172,7 +172,7 @@ theorem colourCl_iff (I : Inst) (bW : ℕ) (sg : Fin (n + 1) → Sg)
     · intro i jb hjb
       exact h (.actualX i) jb hjb
     · intro i
-      exact (ECDLP.L44.pin_iff (hlt (.offsetX i)) (hoff i))
+      exact (ECDLP.L44.pin_iff (hlt (.offsetX i)) (hoff i)).1
         (fun jb hjb => h (.offsetX i) jb hjb)
   · rintro ⟨hc, htg, hxbits, hoffv⟩ s
     have hbase : ∀ t, ∀ jb ∈ Cl I bW sg (fun _ => []) t,
@@ -272,8 +272,7 @@ theorem colourOldForm_eval (sg : Fin (n + 1) → Sg) (c : Cn n)
     (W : ColourSlot n → ℤ) :
     HVz (colourForm sg (.old c)) W =
       HVz (formF sg c) (colourOldView c W) := by
-  rw [colourForm, colourFormL, HVz_mkF, formF, HVz_mkF]
-  simp [colourOldView]
+  simp [colourForm, colourFormL, formF, colourOldView, HVz_mkF]
 
 /-- The old x-range identity remains on the base coordinate z_i in [0,B). -/
 theorem colourBaseXRange_eval (sg : Fin (n + 1) → Sg) (i : Fin (n + 1))
@@ -406,7 +405,16 @@ theorem colourTargetView_nonneg (B : ℕ) (W : ColourSlot n → ℤ)
       have h := (hBox i).1
       simp only [colourTargetView]
       exact le_trans (by positivity : 0 ≤ (colourOffset B i : ℤ)) h
-    | _ => exact hBase (.v a)
+    | y i => exact hBase (.v (.y i))
+    | sx i => exact hBase (.v (.sx i))
+    | sy i => exact hBase (.v (.sy i))
+    | w i => exact hBase (.v (.w i))
+    | l i => exact hBase (.v (.l i))
+    | qc i => exact hBase (.v (.qc i))
+    | q0 i => exact hBase (.v (.q0 i))
+    | q1 i => exact hBase (.v (.q1 i))
+    | q2 i => exact hBase (.v (.q2 i))
+    | q3 i => exact hBase (.v (.q3 i))
   | sl a =>
     cases a with
     | x i =>
@@ -416,13 +424,31 @@ theorem colourTargetView_nonneg (B : ℕ) (W : ColourSlot n → ℤ)
         (hBox i).2.trans_le (by exact_mod_cast hm)
       simp only [colourTargetView, colourTargetBound]
       omega
-    | _ => exact hBase (.sl a)
+    | y i => exact hBase (.sl (.y i))
+    | sx i => exact hBase (.sl (.sx i))
+    | sy i => exact hBase (.sl (.sy i))
+    | w i => exact hBase (.sl (.w i))
+    | l i => exact hBase (.sl (.l i))
+    | qc i => exact hBase (.sl (.qc i))
+    | q0 i => exact hBase (.sl (.q0 i))
+    | q1 i => exact hBase (.sl (.q1 i))
+    | q2 i => exact hBase (.sl (.q2 i))
+    | q3 i => exact hBase (.sl (.q3 i))
   | u i => exact hBase (.u i)
   | tg i => exact hBase (.tg i)
   | cst c =>
     cases c with
     | cX => simp [colourTargetView, colourTargetBound]; positivity
-    | _ => exact hBase (.cst c)
+    | one => exact hBase (.cst .one)
+    | cp => exact hBase (.cst .cp)
+    | ca => exact hBase (.cst .ca)
+    | cb => exact hBase (.cst .cb)
+    | cOp => exact hBase (.cst .cOp)
+    | cN => exact hBase (.cst .cN)
+    | cRx => exact hBase (.cst .cRx)
+    | cRy => exact hBase (.cst .cRy)
+    | cc0 => exact hBase (.cst .cc0)
+    | cc1 => exact hBase (.cst .cc1)
 
 /-- For every old identity except the old x-range identity, the relabelled
 coloured form is exactly the ordinary form evaluated on `colourTargetView`.
@@ -433,24 +459,54 @@ theorem colourOldForm_target_eval (sg : Fin (n + 1) → Sg) (B : ℕ)
     HVz (colourForm sg (.old c)) W =
       HVz (formF sg c) (colourTargetView B W) := by
   rw [colourOldForm_eval]
-  -- Revert the dependent side-condition before eliminating `c`.
-  -- Keeping it in the context makes the dependent match in `formL sg c`
-  -- opaque after cases, so the sign branch cannot reduce.
-  revert hNoXRange
+  -- Split every constructor explicitly.  A catch-all branch leaves the
+  -- dependent match in `colourLift` stuck behind an unresolved constructor.
   cases c with
   | rng a =>
       cases a with
-      | x i =>
-          intro hNoXRange
-          exact False.elim (hNoXRange i rfl)
-      | _ =>
-          intro _
-          simp [colourOldView, colourLift, colourTargetView, colourTargetBound,
-            formF, formL, tailT, bnd, HVz_mkF] <;> ring_nf
-  | _ =>
-      intro _
-      simp [colourOldView, colourLift, colourTargetView, colourTargetBound,
-        formF, formL, tailT, bnd, HVz_mkF] <;> ring_nf
+      | x i => exact False.elim (hNoXRange i rfl)
+      | y i => simp [colourOldView, colourLift, colourTargetView, colourTargetBound,
+          formF, formL, tailT, bnd, HVz_mkF] <;> ring_nf
+      | sx i => simp [colourOldView, colourLift, colourTargetView, colourTargetBound,
+          formF, formL, tailT, bnd, HVz_mkF] <;> ring_nf
+      | sy i => simp [colourOldView, colourLift, colourTargetView, colourTargetBound,
+          formF, formL, tailT, bnd, HVz_mkF] <;> ring_nf
+      | w i => simp [colourOldView, colourLift, colourTargetView, colourTargetBound,
+          formF, formL, tailT, bnd, HVz_mkF] <;> ring_nf
+      | l i => simp [colourOldView, colourLift, colourTargetView, colourTargetBound,
+          formF, formL, tailT, bnd, HVz_mkF] <;> ring_nf
+      | qc i => simp [colourOldView, colourLift, colourTargetView, colourTargetBound,
+          formF, formL, tailT, bnd, HVz_mkF] <;> ring_nf
+      | q0 i => simp [colourOldView, colourLift, colourTargetView, colourTargetBound,
+          formF, formL, tailT, bnd, HVz_mkF] <;> ring_nf
+      | q1 i => simp [colourOldView, colourLift, colourTargetView, colourTargetBound,
+          formF, formL, tailT, bnd, HVz_mkF] <;> ring_nf
+      | q2 i => simp [colourOldView, colourLift, colourTargetView, colourTargetBound,
+          formF, formL, tailT, bnd, HVz_mkF] <;> ring_nf
+      | q3 i => simp [colourOldView, colourLift, colourTargetView, colourTargetBound,
+          formF, formL, tailT, bnd, HVz_mkF] <;> ring_nf
+  | uEq i => simp [colourOldView, colourLift, colourTargetView, colourTargetBound,
+      formF, formL, tailT, bnd, HVz_mkF] <;> ring_nf
+  | curve i => simp [colourOldView, colourLift, colourTargetView, colourTargetBound,
+      formF, formL, tailT, bnd, HVz_mkF] <;> ring_nf
+  | s0x => simp [colourOldView, colourLift, colourTargetView, colourTargetBound,
+      formF, formL, tailT, bnd, HVz_mkF] <;> ring_nf
+  | s0y => simp [colourOldView, colourLift, colourTargetView, colourTargetBound,
+      formF, formL, tailT, bnd, HVz_mkF] <;> ring_nf
+  | sRx => simp [colourOldView, colourLift, colourTargetView, colourTargetBound,
+      formF, formL, tailT, bnd, HVz_mkF] <;> ring_nf
+  | sRy => simp [colourOldView, colourLift, colourTargetView, colourTargetBound,
+      formF, formL, tailT, bnd, HVz_mkF] <;> ring_nf
+  | e0 i => simp [colourOldView, colourLift, colourTargetView, colourTargetBound,
+      formF, formL, tailT, bnd, HVz_mkF] <;> ring_nf
+  | e1 i => simp [colourOldView, colourLift, colourTargetView, colourTargetBound,
+      formF, formL, tailT, bnd, HVz_mkF] <;> ring_nf
+  | e2 i => simp [colourOldView, colourLift, colourTargetView, colourTargetBound,
+      formF, formL, tailT, bnd, HVz_mkF] <;> ring_nf
+  | e3 i => simp [colourOldView, colourLift, colourTargetView, colourTargetBound,
+      formF, formL, tailT, bnd, HVz_mkF] <;> ring_nf
+  | sign i => simp [colourOldView, colourLift, colourTargetView, colourTargetBound,
+      formF, formL, tailT, bnd, HVz_mkF] <;> ring_nf
 
 /-- The ordinary x-range identity is automatic on the reconstructed view:
 its slack is `X_big - 1 - actualX`. -/
@@ -817,27 +873,54 @@ theorem colourFromInt_nonneg (I : Inst) (B : ℕ)
         have h := (hPos i).1
         change 0 ≤ (t.P i).1 - (colourOffset B i : ℤ)
         omega
-      | _ =>
-        simpa [colourFromInt] using hVtNN (.v a)
+      | y i => simpa [colourFromInt] using hVtNN (.v (.y i))
+      | sx i => simpa [colourFromInt] using hVtNN (.v (.sx i))
+      | sy i => simpa [colourFromInt] using hVtNN (.v (.sy i))
+      | w i => simpa [colourFromInt] using hVtNN (.v (.w i))
+      | l i => simpa [colourFromInt] using hVtNN (.v (.l i))
+      | qc i => simpa [colourFromInt] using hVtNN (.v (.qc i))
+      | q0 i => simpa [colourFromInt] using hVtNN (.v (.q0 i))
+      | q1 i => simpa [colourFromInt] using hVtNN (.v (.q1 i))
+      | q2 i => simpa [colourFromInt] using hVtNN (.v (.q2 i))
+      | q3 i => simpa [colourFromInt] using hVtNN (.v (.q3 i))
     | sl a =>
       cases a with
       | x i =>
+        have heq : ((t.P i).1 - (colourOffset B i : ℤ)) +
+            (colourOffset B i : ℤ) = (t.P i).1 := by ring
+        have hbox : positionBox B i
+            (((t.P i).1 - (colourOffset B i : ℤ)) +
+              (colourOffset B i : ℤ)) := by
+          rw [heq]
+          exact hPos i
         have hz := (colour_box_iff B i
-          ((t.P i).1 - (colourOffset B i : ℤ))).1 (by
-            have heq : ((t.P i).1 - (colourOffset B i : ℤ)) +
-                (colourOffset B i : ℤ) = (t.P i).1 := by
-              have hlo := (hPos i).1
-              omega
-            simpa [heq] using hPos i)
+          ((t.P i).1 - (colourOffset B i : ℤ))).2 hbox
         rcases hz with ⟨_hz0, hzB⟩
         simp only [colourFromInt]
         omega
-      | _ =>
-        simpa [colourFromInt] using hVtNN (.sl a)
+      | y i => simpa [colourFromInt] using hVtNN (.sl (.y i))
+      | sx i => simpa [colourFromInt] using hVtNN (.sl (.sx i))
+      | sy i => simpa [colourFromInt] using hVtNN (.sl (.sy i))
+      | w i => simpa [colourFromInt] using hVtNN (.sl (.w i))
+      | l i => simpa [colourFromInt] using hVtNN (.sl (.l i))
+      | qc i => simpa [colourFromInt] using hVtNN (.sl (.qc i))
+      | q0 i => simpa [colourFromInt] using hVtNN (.sl (.q0 i))
+      | q1 i => simpa [colourFromInt] using hVtNN (.sl (.q1 i))
+      | q2 i => simpa [colourFromInt] using hVtNN (.sl (.q2 i))
+      | q3 i => simpa [colourFromInt] using hVtNN (.sl (.q3 i))
     | cst c =>
       cases c with
       | cX => simp [colourFromInt]; positivity
-      | _ => simpa [colourFromInt] using hVtNN (.cst c)
+      | one => simpa [colourFromInt] using hVtNN (.cst .one)
+      | cp => simpa [colourFromInt] using hVtNN (.cst .cp)
+      | ca => simpa [colourFromInt] using hVtNN (.cst .ca)
+      | cb => simpa [colourFromInt] using hVtNN (.cst .cb)
+      | cOp => simpa [colourFromInt] using hVtNN (.cst .cOp)
+      | cN => simpa [colourFromInt] using hVtNN (.cst .cN)
+      | cRx => simpa [colourFromInt] using hVtNN (.cst .cRx)
+      | cRy => simpa [colourFromInt] using hVtNN (.cst .cRy)
+      | cc0 => simpa [colourFromInt] using hVtNN (.cst .cc0)
+      | cc1 => simpa [colourFromInt] using hVtNN (.cst .cc1)
     | u i => simpa [colourFromInt] using hVtNN (.u i)
     | tg i => simpa [colourFromInt] using hVtNN (.tg i)
   | actualX i =>
@@ -847,13 +930,18 @@ theorem colourFromInt_nonneg (I : Inst) (B : ℕ)
     simp [colourFromInt, colourOffset]
     positivity
   | actualSlack i =>
-    have hx := (hIOK.1 i).2.1
+    have hx0 := (hIOK.1 i).2.1
+    have hx : (t.P i).1 < (colourTargetBound (n := n) B : ℤ) := by
+      simpa [colourTargetInst, colourTargetBound, ECDLP.L44.IOK] using hx0
     have hp : (colourTargetBound (n := n) B : ℤ) ≤ (I.p : ℤ) := by exact_mod_cast hXleP
+    have hxP : (t.P i).1 < (I.p : ℤ) := lt_of_lt_of_le hx hp
     simp [colourFromInt]
     omega
   | offsetSlack i =>
     have ho := (hPos i).1
-    have hx := (hIOK.1 i).2.1
+    have hx0 := (hIOK.1 i).2.1
+    have hx : (t.P i).1 < (colourTargetBound (n := n) B : ℤ) := by
+      simpa [colourTargetInst, colourTargetBound, ECDLP.L44.IOK] using hx0
     have hp : (colourTargetBound (n := n) B : ℤ) ≤ (I.p : ℤ) := by exact_mod_cast hXleP
     have hxP : (t.P i).1 < (I.p : ℤ) := lt_of_lt_of_le hx hp
     have hoP : (colourOffset B i : ℤ) < (I.p : ℤ) := lt_of_le_of_lt ho hxP
@@ -890,8 +978,10 @@ theorem colourIntAssign_to_colourInteger (I : Inst) (bW : ℕ)
   let V : ColourSlot n → ℕ := fun s => (W s).toNat
   have hlt : ∀ s, V s < 2 ^ bW := by
     intro s
-    have h := hColourLt s
-    rw [← Int.toNat_of_nonneg (hNN s)] at h
+    have h : W s < (2 ^ bW : ℤ) := by
+      simpa [W] using hColourLt s
+    have hNat : ((W s).toNat : ℤ) = W s := Int.toNat_of_nonneg (hNN s)
+    rw [← hNat] at h
     exact_mod_cast h
   have hBaseConst : ∀ c, W (.base (.cst c)) = I.cv c := by
     intro c
