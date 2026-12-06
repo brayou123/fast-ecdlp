@@ -1,0 +1,26 @@
+name: Build L57 Colour Bridge
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk space
+        uses: jlumbroso/free-disk-space@main
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build
+        working-directory: lean
+        run: |
+          lake exe cache get
+          lake build ECDLP.L57_ColourIntegerBridge
+      - name: Check axioms
+        if: always()
+        working-directory: lean
+        run: |
+          echo 'import ECDLP.L57_ColourIntegerBridge' > /tmp/AxCheck.lean
+          echo '#print axioms ECDLP.L57Colour.colour_edge_engine_fits' >> /tmp/AxCheck.lean
+          cp /tmp/AxCheck.lean .
+          lake env lean AxCheck.lean
