@@ -1,0 +1,49 @@
+name: Lean research modules
+
+on:
+  push:
+    branches: ["main", "research/**"]
+    paths:
+      - "v2/lean/ECDLPv2/L134_CountOracleCore.lean"
+      - "v2/lean/ECDLPv2/L135_RamanujanPointwise.lean"
+      - "v2/lean/ResearchVerify.lean"
+      - "v2/lean/lean-toolchain"
+      - "v2/lean/lakefile.toml"
+      - ".github/workflows/lean-research.yml"
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "v2/lean/ECDLPv2/L134_CountOracleCore.lean"
+      - "v2/lean/ECDLPv2/L135_RamanujanPointwise.lean"
+      - "v2/lean/ResearchVerify.lean"
+      - "v2/lean/lean-toolchain"
+      - "v2/lean/lakefile.toml"
+      - ".github/workflows/lean-research.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compile-research-modules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # v2/lean reuses the v1 Mathlib package cache via ../../lean/.lake/packages.
+      # Set up that cache without building the full v1 project.
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: lean
+          build: false
+      - name: Compile focused modules and print their axioms
+        working-directory: v2/lean
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake env lean ECDLPv2/L134_CountOracleCore.lean
+          lake env lean ECDLPv2/L135_RamanujanPointwise.lean
+          lake env lean ResearchVerify.lean | tee "$RUNNER_TEMP/research-axioms.log"
+          if grep -E "sorryAx|Lean\.ofReduceBool" "$RUNNER_TEMP/research-axioms.log"; then
+            echo "Unexpected non-standard axiom in a research theorem." >&2
+            exit 1
+          fi
