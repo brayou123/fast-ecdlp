@@ -83,6 +83,7 @@ theorem p_modified_connection_first_coefficient
       f1 - barPi⁻¹ * f1AtPi := by
   unfold xiModifiedConstantCoefficient thetaModifiedConstantCoefficient
   rw [theta_modified_pole_cancels barPi hbarPi]
+  simp
 
 /-- Principal-part residue of F_1(pi z) at a nonzero point Q with pi Q = O.
 The local parameter is normalized so that pi acts to first order by pi. -/
