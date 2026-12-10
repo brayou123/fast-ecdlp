@@ -8,9 +8,21 @@ import ECDLPv2.L140_SecpPolylogNetScalarLaw
 import ECDLPv2.L141_SecpFrobeniusOddIsogeny
 import ECDLPv2.L142_SecpCMZeroLattice
 import ECDLPv2.L143_SecpCMKernelShiftRecurrence
+import ECDLPv2.L144_SecpCMBalancedRecurrence
 
 /-! Focused axiom report for the current research modules. -/
 
+#print axioms ECDLPv2.SecpCMBalancedRecurrence.quarterResidual_formula
+#print axioms ECDLPv2.SecpCMBalancedRecurrence.quarterResidual_norm_le_seven
+#print axioms ECDLPv2.SecpCMBalancedRecurrence.balanced_split_coordinates
+#print axioms ECDLPv2.SecpCMBalancedRecurrence.balanced_split_q_norm_identity
+#print axioms ECDLPv2.SecpCMBalancedRecurrence.balanced_split_beta_norm_identity
+#print axioms ECDLPv2.SecpCMBalancedRecurrence.target_split_exact
+#print axioms ECDLPv2.SecpCMBalancedRecurrence.target_split_norms_exact
+#print axioms ECDLPv2.SecpCMBalancedRecurrence.target_split_subindices_below_n
+#print axioms ECDLPv2.SecpCMBalancedRecurrence.target_split_action_nonzero
+#print axioms ECDLPv2.SecpCMBalancedRecurrence.target_split_delta_norm_eq_one
+#print axioms ECDLPv2.SecpCMBalancedRecurrence.target_split_delta_action_nonzero
 #print axioms ECDLPv2.L134.greedyPrefix_mem
 #print axioms ECDLPv2.RamanujanPointwise.ramanujan_discriminant_q_rate
 #print axioms ECDLPv2.RamanujanPointwise.normalized_Q_rate
