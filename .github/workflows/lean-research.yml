@@ -15,6 +15,7 @@ on:
       - "v2/lean/ECDLPv2/L142_SecpCMZeroLattice.lean"
       - "v2/lean/ECDLPv2/L143_SecpCMKernelShiftRecurrence.lean"
       - "v2/lean/ECDLPv2/L144_SecpCMBalancedRecurrence.lean"
+      - "v2/lean/ECDLPv2/L145_SecpCMNormContraction.lean"
       - "v2/lean/ResearchVerify.lean"
       - "v2/lean/lean-toolchain"
       - "v2/lean/lakefile.toml"
@@ -33,6 +34,7 @@ on:
       - "v2/lean/ECDLPv2/L142_SecpCMZeroLattice.lean"
       - "v2/lean/ECDLPv2/L143_SecpCMKernelShiftRecurrence.lean"
       - "v2/lean/ECDLPv2/L144_SecpCMBalancedRecurrence.lean"
+      - "v2/lean/ECDLPv2/L145_SecpCMNormContraction.lean"
       - "v2/lean/ResearchVerify.lean"
       - "v2/lean/lean-toolchain"
       - "v2/lean/lakefile.toml"
@@ -91,7 +93,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          lake build ECDLPv2.L134_CountOracleCore ECDLPv2.L135_RamanujanPointwise ECDLPv2.L136_RamanujanHeatDescent ECDLPv2.L137_MultiPointFayDescent ECDLPv2.L138_SecpCMFrobenius ECDLPv2.L139_SecpCMPolylogResidue ECDLPv2.L140_SecpPolylogNetScalarLaw ECDLPv2.L141_SecpFrobeniusOddIsogeny ECDLPv2.L142_SecpCMZeroLattice ECDLPv2.L143_SecpCMKernelShiftRecurrence ECDLPv2.L144_SecpCMBalancedRecurrence
+          lake build ECDLPv2.L134_CountOracleCore ECDLPv2.L135_RamanujanPointwise ECDLPv2.L136_RamanujanHeatDescent ECDLPv2.L137_MultiPointFayDescent ECDLPv2.L138_SecpCMFrobenius ECDLPv2.L139_SecpCMPolylogResidue ECDLPv2.L140_SecpPolylogNetScalarLaw ECDLPv2.L141_SecpFrobeniusOddIsogeny ECDLPv2.L142_SecpCMZeroLattice ECDLPv2.L143_SecpCMKernelShiftRecurrence ECDLPv2.L144_SecpCMBalancedRecurrence ECDLPv2.L145_SecpCMNormContraction
           lake env lean ResearchVerify.lean | tee "$RUNNER_TEMP/research-axioms.log"
           if grep -E "sorryAx|Lean\.ofReduceBool" "$RUNNER_TEMP/research-axioms.log"; then
             echo "Unexpected non-standard axiom in a research theorem." >&2

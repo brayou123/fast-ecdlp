@@ -9,6 +9,7 @@ import ECDLPv2.L141_SecpFrobeniusOddIsogeny
 import ECDLPv2.L142_SecpCMZeroLattice
 import ECDLPv2.L143_SecpCMKernelShiftRecurrence
 import ECDLPv2.L144_SecpCMBalancedRecurrence
+import ECDLPv2.L145_SecpCMNormContraction
 
 /-! Focused axiom report for the current research modules. -/
 
@@ -23,6 +24,17 @@ import ECDLPv2.L144_SecpCMBalancedRecurrence
 #print axioms ECDLPv2.SecpCMBalancedRecurrence.target_split_action_nonzero
 #print axioms ECDLPv2.SecpCMBalancedRecurrence.target_split_delta_norm_eq_one
 #print axioms ECDLPv2.SecpCMBalancedRecurrence.target_split_delta_action_nonzero
+#print axioms ECDLPv2.SecpCMNormContraction.eisensteinCross_discriminant
+#print axioms ECDLPv2.SecpCMNormContraction.eisensteinCross_le_norm_sum
+#print axioms ECDLPv2.SecpCMNormContraction.eisensteinNorm_add_le
+#print axioms ECDLPv2.SecpCMNormContraction.eisensteinNorm_sub_le
+#print axioms ECDLPv2.SecpCMNormContraction.splitDelta_norm_le_seven
+#print axioms ECDLPv2.SecpCMNormContraction.splitQ_eighth_bound
+#print axioms ECDLPv2.SecpCMNormContraction.splitBeta_half_bound
+#print axioms ECDLPv2.SecpCMNormContraction.eisensteinNorm_eq_zero_iff
+#print axioms ECDLPv2.SecpCMNormContraction.balanced_split_children_contract
+#print axioms ECDLPv2.SecpCMNormContraction.splitDelta_zero_gives_four_multiple
+#print axioms ECDLPv2.SecpCMNormContraction.splitDelta_norm_positive_of_nonzero
 #print axioms ECDLPv2.L134.greedyPrefix_mem
 #print axioms ECDLPv2.RamanujanPointwise.ramanujan_discriminant_q_rate
 #print axioms ECDLPv2.RamanujanPointwise.normalized_Q_rate
