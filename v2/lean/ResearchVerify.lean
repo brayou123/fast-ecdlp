@@ -7,6 +7,7 @@ import ECDLPv2.L139_SecpCMPolylogResidue
 import ECDLPv2.L140_SecpPolylogNetScalarLaw
 import ECDLPv2.L141_SecpFrobeniusOddIsogeny
 import ECDLPv2.L142_SecpCMZeroLattice
+import ECDLPv2.L143_SecpCMKernelShiftRecurrence
 
 /-! Focused axiom report for the current research modules. -/
 
@@ -66,3 +67,12 @@ import ECDLPv2.L142_SecpCMZeroLattice
 #print axioms ECDLPv2.SecpCMZeroLattice.off_axis_index_action_nonzero
 #print axioms ECDLPv2.SecpCMZeroLattice.cm_index_action_surjective_witness
 #print axioms ECDLPv2.SecpCMZeroLattice.zero_lattice_arithmetic_certificate
+#print axioms ECDLPv2.SecpCMKernelShiftRecurrence.gamma_degree_eq
+#print axioms ECDLPv2.SecpCMKernelShiftRecurrence.shift_degree_quadratic
+#print axioms ECDLPv2.SecpCMKernelShiftRecurrence.shift_minus_one_degree
+#print axioms ECDLPv2.SecpCMKernelShiftRecurrence.shift_plus_one_degree
+#print axioms ECDLPv2.SecpCMKernelShiftRecurrence.shift_minus_two_degree
+#print axioms ECDLPv2.SecpCMKernelShiftRecurrence.shift_same_scalar_action
+#print axioms ECDLPv2.SecpCMKernelShiftRecurrence.shift_scalar_action_nonzero
+#print axioms ECDLPv2.SecpCMKernelShiftRecurrence.addSubgroup_eq_of_le_of_index_eq
+#print axioms ECDLPv2.SecpCMKernelShiftRecurrence.middle_value_square_from_shift
