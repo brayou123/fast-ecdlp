@@ -25,7 +25,7 @@ def fullStrings (m : ℕ) (x : ECDLP109.Inst) : Set (List Bool) :=
   ECDLP109.strings m (withPrefix x [])
 
 /-- The fixed length of every full L109 decomposition string. -/
-def stringLength (m : ℕ) (x : ECDLP109.Inst) : ℕ :=
+noncomputable def stringLength (m : ℕ) (x : ECDLP109.Inst) : ℕ :=
   match x with
   | (p, _, _, _, _, _) =>
       m * (Nat.size (sInf {B : ℕ | p ≤ B ^ m}) + 1)
@@ -36,8 +36,7 @@ theorem strings_prefix_filter (m : ℕ) (x : ECDLP109.Inst) (pref : List Bool) :
       {s | s ∈ fullStrings m x ∧ pref <+: s} := by
   rcases x with ⟨p, a, b, xR, yR, old⟩
   ext s
-  simp [fullStrings, withPrefix, ECDLP109.strings,
-    List.prefix_iff_exists_eq_append]
+  simp [fullStrings, withPrefix, ECDLP109.strings]
 
 /-- Every full decomposition string has the exact fixed L109 encoding length. -/
 theorem fullStrings_length (m : ℕ) (x : ECDLP109.Inst) {s : List Bool}
@@ -89,6 +88,18 @@ theorem prefix_split_next_bit (pref s : List Bool) (hShort : pref.length < s.len
       exact List.prefix_iff_exists_append_eq.mpr
         ⟨true :: tail, by simpa [List.append_assoc] using htail⟩
 
+private theorem appendSingletonInjective
+    {α : Type} (pref : List α) {a b : α}
+    (h : pref ++ [a] = pref ++ [b]) : a = b := by
+  induction pref with
+  | nil =>
+      simpa using h
+  | cons head tail ih =>
+      have h' : tail ++ [a] = tail ++ [b] := by
+        injection h with hHead hTail
+        exact hTail
+      exact ih h'
+
 /-- A string cannot extend both different one-bit children of the same prefix. -/
 theorem child_prefixes_disjoint (pref s : List Bool) :
     ¬ ((pref ++ [false] <+: s) ∧ (pref ++ [true] <+: s)) := by
@@ -101,7 +112,7 @@ theorem child_prefixes_disjoint (pref s : List Bool) :
       pref ++ [false] = List.take (pref ++ [false]).length s := hFalse'
       _ = List.take (pref ++ [true]).length s := by rw [hLen]
       _ = pref ++ [true] := hTrue'.symm
-  have hTail : [false] = [true] := List.append_left_cancel hEq
+  have hTail : [false] = [true] := appendSingletonInjective pref hEq
   simp at hTail
 
 /-- The actual L109 prefix-filtered set splits into its two disjoint children. -/
@@ -113,30 +124,25 @@ theorem strings_split (m : ℕ) (x : ECDLP109.Inst) (pref : List Bool)
   rw [strings_prefix_filter, strings_prefix_filter, strings_prefix_filter]
   ext s
   simp only [Set.mem_setOf_eq, Set.mem_union]
-  have hStart := startsWith_iff_isPrefix pref s
-  have hStartFalse := startsWith_iff_isPrefix (pref ++ [false]) s
-  have hStartTrue := startsWith_iff_isPrefix (pref ++ [true]) s
   constructor
   · rintro ⟨hs, hpref⟩
     have hShort : pref.length < s.length := by
       rw [fullStrings_length m x hs]
       exact hDepth
-    rcases (prefix_split_next_bit pref s hShort).mp (hStart.mp hpref) with h | h
-    · exact Or.inl ⟨hs, hStartFalse.mpr h⟩
-    · exact Or.inr ⟨hs, hStartTrue.mpr h⟩
+    rcases (prefix_split_next_bit pref s hShort).mp hpref with h | h
+    · exact Or.inl ⟨hs, h⟩
+    · exact Or.inr ⟨hs, h⟩
   · rintro (⟨hs, hFalse⟩ | ⟨hs, hTrue⟩)
     · have hShort : pref.length < s.length := by
         rw [fullStrings_length m x hs]
         exact hDepth
-      exact ⟨hs, hStart.mpr
-        ((prefix_split_next_bit pref s hShort).mpr
-          (Or.inl (hStartFalse.mp hFalse)))⟩
+      exact ⟨hs,
+        (prefix_split_next_bit pref s hShort).mpr (Or.inl hFalse)⟩
     · have hShort : pref.length < s.length := by
         rw [fullStrings_length m x hs]
         exact hDepth
-      exact ⟨hs, hStart.mpr
-        ((prefix_split_next_bit pref s hShort).mpr
-          (Or.inr (hStartTrue.mp hTrue)))⟩
+      exact ⟨hs,
+        (prefix_split_next_bit pref s hShort).mpr (Or.inr hTrue)⟩
 
 /-- The two child string sets are disjoint. -/
 theorem child_strings_disjoint (m : ℕ) (x : ECDLP109.Inst) (pref : List Bool) :
@@ -146,9 +152,7 @@ theorem child_strings_disjoint (m : ℕ) (x : ECDLP109.Inst) (pref : List Bool) 
   rw [strings_prefix_filter, strings_prefix_filter]
   apply Set.disjoint_left.mpr
   intro s hFalse hTrue
-  exact child_prefixes_disjoint pref s ⟨
-    (startsWith_iff_isPrefix (pref ++ [false]) s).mp hFalse.2,
-    (startsWith_iff_isPrefix (pref ++ [true]) s).mp hTrue.2⟩
+  exact child_prefixes_disjoint pref s ⟨hFalse.2, hTrue.2⟩
 
 /-- The concrete L109 count obeys the binary split at every proper prefix. -/
 theorem count_split (m : ℕ) (x : ECDLP109.Inst) (pref : List Bool)
