@@ -8,6 +8,7 @@ on:
       - "v2/lean/ECDLPv2/L135_RamanujanPointwise.lean"
       - "v2/lean/ECDLPv2/L136_RamanujanHeatDescent.lean"
       - "v2/lean/ECDLPv2/L137_MultiPointFayDescent.lean"
+      - "v2/lean/ECDLPv2/L138_SecpCMFrobenius.lean"
       - "v2/lean/ResearchVerify.lean"
       - "v2/lean/lean-toolchain"
       - "v2/lean/lakefile.toml"
@@ -19,6 +20,7 @@ on:
       - "v2/lean/ECDLPv2/L135_RamanujanPointwise.lean"
       - "v2/lean/ECDLPv2/L136_RamanujanHeatDescent.lean"
       - "v2/lean/ECDLPv2/L137_MultiPointFayDescent.lean"
+      - "v2/lean/ECDLPv2/L138_SecpCMFrobenius.lean"
       - "v2/lean/ResearchVerify.lean"
       - "v2/lean/lean-toolchain"
       - "v2/lean/lakefile.toml"
@@ -42,7 +44,6 @@ jobs:
           set -euo pipefail
           echo "Disk space before cleanup:"
           df -h /
-
           remove_tree() {
             local path="$1"
             if [[ -e "$path" ]]; then
@@ -51,7 +52,6 @@ jobs:
               sudo rm -rf -- "$path"
             fi
           }
-
           remove_tree /usr/local/lib/android/sdk
           remove_tree /usr/share/dotnet
           remove_tree /opt/ghc
@@ -64,12 +64,9 @@ jobs:
           remove_tree /usr/lib/firefox
           remove_tree /usr/local/share/powershell
           remove_tree /opt/microsoft/powershell
-
           echo "Disk space after cleanup:"
           df -h /
 
-      # Reuse the v1 dependency checkout to retrieve the official Mathlib cache.
-      # Do not save the multi-GB .lake tree in this repository's Actions cache quota.
       - uses: leanprover/lean-action@v1
         with:
           lake-package-directory: lean
@@ -82,7 +79,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          lake build ECDLPv2.L134_CountOracleCore ECDLPv2.L135_RamanujanPointwise ECDLPv2.L136_RamanujanHeatDescent ECDLPv2.L137_MultiPointFayDescent
+          lake build ECDLPv2.L134_CountOracleCore ECDLPv2.L135_RamanujanPointwise ECDLPv2.L136_RamanujanHeatDescent ECDLPv2.L137_MultiPointFayDescent ECDLPv2.L138_SecpCMFrobenius
           lake env lean ResearchVerify.lean | tee "$RUNNER_TEMP/research-axioms.log"
           if grep -E "sorryAx|Lean\.ofReduceBool" "$RUNNER_TEMP/research-axioms.log"; then
             echo "Unexpected non-standard axiom in a research theorem." >&2
