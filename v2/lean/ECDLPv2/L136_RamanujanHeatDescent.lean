@@ -65,7 +65,8 @@ theorem horizontal_rate_period_invariant
 theorem horizontal_rate_cancels_zeta
     (zeta p dp d2p : ℚ) :
     horizontalHeatRate zeta p dp d2p = -p ^ 2 + d2p / 2 := by
-  unfold horizontalHeatRate heatTauRate
+  change (zeta * dp - p ^ 2 + d2p / 2) - zeta * dp =
+    -p ^ 2 + d2p / 2
   ring
 
 /-- Weierstrass second derivative: ℘'' = 6℘² - g₂/2. -/
