@@ -6,6 +6,7 @@ import ECDLPv2.L138_SecpCMFrobenius
 import ECDLPv2.L139_SecpCMPolylogResidue
 import ECDLPv2.L140_SecpPolylogNetScalarLaw
 import ECDLPv2.L141_SecpFrobeniusOddIsogeny
+import ECDLPv2.L142_SecpCMZeroLattice
 
 /-! Focused axiom report for the current research modules. -/
 
@@ -58,3 +59,10 @@ import ECDLPv2.L141_SecpFrobeniusOddIsogeny
 #print axioms ECDLPv2.SecpFrobeniusOddIsogeny.cm_net_has_known_nonzero_zero_index
 #print axioms ECDLPv2.SecpFrobeniusOddIsogeny.plus_one_two_step_chain_identity
 #print axioms ECDLPv2.SecpFrobeniusOddIsogeny.plus_one_eds_square_class_identity
+#print axioms ECDLPv2.SecpCMZeroLattice.rho_index_maps_to_zero
+#print axioms ECDLPv2.SecpCMZeroLattice.omega_rho_index_maps_to_zero
+#print axioms ECDLPv2.SecpCMZeroLattice.zero_lattice_basis_determinant
+#print axioms ECDLPv2.SecpCMZeroLattice.off_axis_index_action
+#print axioms ECDLPv2.SecpCMZeroLattice.off_axis_index_action_nonzero
+#print axioms ECDLPv2.SecpCMZeroLattice.cm_index_action_surjective_witness
+#print axioms ECDLPv2.SecpCMZeroLattice.zero_lattice_arithmetic_certificate
