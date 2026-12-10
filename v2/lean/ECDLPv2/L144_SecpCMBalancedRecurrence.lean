@@ -43,6 +43,7 @@ namespace ECDLPv2.SecpCMBalancedRecurrence
 open ECDLPv2.SecpCMFrobenius
 open ECDLPv2.SecpCMZeroLattice
 open ECDLPv2.SecpCMKernelShiftRecurrence
+open ECDLPv2.SecpFrobeniusOddIsogeny
 
 /-- Round one Eisenstein coordinate to the nearest multiple of four,
 with a deterministic tie convention. -/
@@ -99,8 +100,12 @@ theorem balanced_split_coordinates (a b : ℤ) :
     (2 * splitQB b + splitBetaB b = b) ∧
     (2 * splitQA a - splitBetaA a = splitDeltaA a) ∧
     (2 * splitQB b - splitBetaB b = splitDeltaB b) := by
-  simp [splitQA, splitQB, splitBetaA, splitBetaB, splitDeltaA, splitDeltaB]
-  ring
+  change
+    (2 * quarterRound a + (a - 2 * quarterRound a) = a) ∧
+    (2 * quarterRound b + (b - 2 * quarterRound b) = b) ∧
+    (2 * quarterRound a - (a - 2 * quarterRound a) = 4 * quarterRound a - a) ∧
+    (2 * quarterRound b - (b - 2 * quarterRound b) = 4 * quarterRound b - b)
+  exact ⟨by ring, by ring, by ring, by ring⟩
 
 theorem eisensteinNorm_scale (c a b : ℤ) :
     eisensteinNorm (c * a) (c * b) = c ^ 2 * eisensteinNorm a b := by
@@ -111,10 +116,10 @@ theorem balanced_split_q_norm_identity (a b : ℤ) :
     16 * eisensteinNorm (splitQA a) (splitQB b) =
       eisensteinNorm (a + splitDeltaA a) (b + splitDeltaB b) := by
   have ha : 4 * splitQA a = a + splitDeltaA a := by
-    simp [splitQA, splitDeltaA, quarterResidual, quarterRound]
+    change 4 * quarterRound a = a + (4 * quarterRound a - a)
     ring
   have hb : 4 * splitQB b = b + splitDeltaB b := by
-    simp [splitQB, splitDeltaB, quarterResidual, quarterRound]
+    change 4 * quarterRound b = b + (4 * quarterRound b - b)
     ring
   calc
     16 * eisensteinNorm (splitQA a) (splitQB b) =
