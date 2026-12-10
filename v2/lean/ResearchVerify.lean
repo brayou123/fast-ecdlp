@@ -1,4 +1,5 @@
 import ECDLPv2.L134_CountOracleCore
+import ECDLPv2.L147_SemaevPrefixCountBridge
 import ECDLPv2.L135_RamanujanPointwise
 import ECDLPv2.L136_RamanujanHeatDescent
 import ECDLPv2.L137_MultiPointFayDescent
@@ -37,6 +38,9 @@ import ECDLPv2.L146_SecpCMKernelBarrier
 #print axioms ECDLPv2.SecpCMNormContraction.splitDelta_zero_gives_four_multiple
 #print axioms ECDLPv2.SecpCMNormContraction.splitDelta_norm_positive_of_nonzero
 #print axioms ECDLPv2.L134.greedyPrefix_mem
+#print axioms ECDLPv2.L147.count_split
+#print axioms ECDLPv2.L147.prefixCount_eq_count
+#print axioms ECDLPv2.L147.greedy_count_returns_member
 #print axioms ECDLPv2.RamanujanPointwise.ramanujan_discriminant_q_rate
 #print axioms ECDLPv2.RamanujanPointwise.normalized_Q_rate
 #print axioms ECDLPv2.RamanujanPointwise.normalized_R_rate
