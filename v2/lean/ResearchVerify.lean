@@ -1,7 +1,8 @@
 import ECDLPv2.L134_CountOracleCore
 import ECDLPv2.L135_RamanujanPointwise
+import ECDLPv2.L136_RamanujanHeatDescent
 
-/-! Focused axiom report for the research modules in this drop. -/
+/-! Focused axiom report for the current research modules. -/
 
 #print axioms ECDLPv2.L134.greedyPrefix_mem
 #print axioms ECDLPv2.RamanujanPointwise.ramanujan_discriminant_q_rate
@@ -12,3 +13,9 @@ import ECDLPv2.L135_RamanujanPointwise
 #print axioms ECDLPv2.RamanujanPointwise.x_fourth_jet
 #print axioms ECDLPv2.RamanujanPointwise.y_third_jet
 #print axioms ECDLPv2.RamanujanPointwise.weighted_scaling_preserves_model
+#print axioms ECDLPv2.RamanujanHeatDescent.heat_rate_quasiperiod_defect
+#print axioms ECDLPv2.RamanujanHeatDescent.horizontal_rate_period_invariant
+#print axioms ECDLPv2.RamanujanHeatDescent.horizontal_rate_cancels_zeta
+#print axioms ECDLPv2.RamanujanHeatDescent.point_heat_horizontal_rate_eq
+#print axioms ECDLPv2.RamanujanHeatDescent.j0_point_heat_horizontal_rate_eq
+#print axioms ECDLPv2.RamanujanHeatDescent.j0_point_heat_rate_y_sign_invariant

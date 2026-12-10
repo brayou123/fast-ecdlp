@@ -6,6 +6,7 @@ on:
     paths:
       - "v2/lean/ECDLPv2/L134_CountOracleCore.lean"
       - "v2/lean/ECDLPv2/L135_RamanujanPointwise.lean"
+      - "v2/lean/ECDLPv2/L136_RamanujanHeatDescent.lean"
       - "v2/lean/ResearchVerify.lean"
       - "v2/lean/lean-toolchain"
       - "v2/lean/lakefile.toml"
@@ -15,6 +16,7 @@ on:
     paths:
       - "v2/lean/ECDLPv2/L134_CountOracleCore.lean"
       - "v2/lean/ECDLPv2/L135_RamanujanPointwise.lean"
+      - "v2/lean/ECDLPv2/L136_RamanujanHeatDescent.lean"
       - "v2/lean/ResearchVerify.lean"
       - "v2/lean/lean-toolchain"
       - "v2/lean/lakefile.toml"
@@ -78,13 +80,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-
-          # `lake env lean file.lean` checks a file but does not emit its module .olean.
-          # Build these two module targets so ResearchVerify can import them afterward.
-          lake build ECDLPv2.L134_CountOracleCore ECDLPv2.L135_RamanujanPointwise
-
+          lake build ECDLPv2.L134_CountOracleCore ECDLPv2.L135_RamanujanPointwise ECDLPv2.L136_RamanujanHeatDescent
           lake env lean ResearchVerify.lean | tee "$RUNNER_TEMP/research-axioms.log"
-
           if grep -E "sorryAx|Lean\.ofReduceBool" "$RUNNER_TEMP/research-axioms.log"; then
             echo "Unexpected non-standard axiom in a research theorem." >&2
             exit 1
