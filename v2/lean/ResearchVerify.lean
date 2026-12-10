@@ -3,6 +3,9 @@ import ECDLPv2.L135_RamanujanPointwise
 import ECDLPv2.L136_RamanujanHeatDescent
 import ECDLPv2.L137_MultiPointFayDescent
 import ECDLPv2.L138_SecpCMFrobenius
+import ECDLPv2.L139_SecpCMPolylogResidue
+import ECDLPv2.L140_SecpPolylogNetScalarLaw
+import ECDLPv2.L141_SecpFrobeniusOddIsogeny
 
 /-! Focused axiom report for the current research modules. -/
 
@@ -31,3 +34,27 @@ import ECDLPv2.L138_SecpCMFrobenius
 #print axioms ECDLPv2.SecpCMFrobenius.cm_root_minus_one_has_subgroup_norm
 #print axioms ECDLPv2.SecpCMFrobenius.eisenstein_norm_sub_one
 #print axioms ECDLPv2.SecpCMFrobenius.cm_root_discriminant_identity
+#print axioms ECDLPv2.SecpCMPolylogResidue.glv_lambda_square_cubic_root
+#print axioms ECDLPv2.SecpCMPolylogResidue.cm_frobenius_root_matches_glv_conjugate
+#print axioms ECDLPv2.SecpCMPolylogResidue.theta_modified_pole_cancels
+#print axioms ECDLPv2.SecpCMPolylogResidue.p_modified_connection_first_coefficient
+#print axioms ECDLPv2.SecpCMPolylogResidue.frobenius_corrected_residue_eq_neg_inv_prime
+#print axioms ECDLPv2.SecpCMPolylogResidue.d11_residue_eq_inv_prime
+#print axioms ECDLPv2.SecpCMPolylogResidue.d11_residue_is_nonzero
+#print axioms ECDLPv2.SecpCMPolylogResidue.exact_laurent_differential_has_zero_residue
+#print axioms ECDLPv2.SecpCMPolylogResidue.d11_has_no_rational_laurent_primitive
+#print axioms ECDLPv2.SecpPolylogNetScalarLaw.division_value_reduced_by_cm_chain_rule
+#print axioms ECDLPv2.SecpPolylogNetScalarLaw.division_value_log_scalar_identity
+#print axioms ECDLPv2.SecpPolylogNetScalarLaw.torsion_polylog_difference_from_division_value
+#print axioms ECDLPv2.SecpFrobeniusOddIsogeny.eisenstein_norm_add_one
+#print axioms ECDLPv2.SecpFrobeniusOddIsogeny.glv_omega_eigenvalue_is_lambda_sq
+#print axioms ECDLPv2.SecpFrobeniusOddIsogeny.cm_pi_plus_one_degree_eq
+#print axioms ECDLPv2.SecpFrobeniusOddIsogeny.cm_pi_plus_one_degree_is_odd
+#print axioms ECDLPv2.SecpFrobeniusOddIsogeny.cm_pi_plus_one_eds_exponent_is_odd
+#print axioms ECDLPv2.SecpFrobeniusOddIsogeny.cm_pi_plus_one_square_factor_is_even
+#print axioms ECDLPv2.SecpFrobeniusOddIsogeny.cm_pi_minus_one_index_is_nonzero
+#print axioms ECDLPv2.SecpFrobeniusOddIsogeny.cm_pi_minus_one_index_scalar_is_zero
+#print axioms ECDLPv2.SecpFrobeniusOddIsogeny.cm_pi_plus_one_index_scalar_is_two
+#print axioms ECDLPv2.SecpFrobeniusOddIsogeny.cm_net_has_known_nonzero_zero_index
+#print axioms ECDLPv2.SecpFrobeniusOddIsogeny.plus_one_two_step_chain_identity
+#print axioms ECDLPv2.SecpFrobeniusOddIsogeny.plus_one_eds_square_class_identity

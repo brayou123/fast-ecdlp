@@ -9,6 +9,9 @@ on:
       - "v2/lean/ECDLPv2/L136_RamanujanHeatDescent.lean"
       - "v2/lean/ECDLPv2/L137_MultiPointFayDescent.lean"
       - "v2/lean/ECDLPv2/L138_SecpCMFrobenius.lean"
+      - "v2/lean/ECDLPv2/L139_SecpCMPolylogResidue.lean"
+      - "v2/lean/ECDLPv2/L140_SecpPolylogNetScalarLaw.lean"
+      - "v2/lean/ECDLPv2/L141_SecpFrobeniusOddIsogeny.lean"
       - "v2/lean/ResearchVerify.lean"
       - "v2/lean/lean-toolchain"
       - "v2/lean/lakefile.toml"
@@ -21,6 +24,9 @@ on:
       - "v2/lean/ECDLPv2/L136_RamanujanHeatDescent.lean"
       - "v2/lean/ECDLPv2/L137_MultiPointFayDescent.lean"
       - "v2/lean/ECDLPv2/L138_SecpCMFrobenius.lean"
+      - "v2/lean/ECDLPv2/L139_SecpCMPolylogResidue.lean"
+      - "v2/lean/ECDLPv2/L140_SecpPolylogNetScalarLaw.lean"
+      - "v2/lean/ECDLPv2/L141_SecpFrobeniusOddIsogeny.lean"
       - "v2/lean/ResearchVerify.lean"
       - "v2/lean/lean-toolchain"
       - "v2/lean/lakefile.toml"
@@ -79,7 +85,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          lake build ECDLPv2.L134_CountOracleCore ECDLPv2.L135_RamanujanPointwise ECDLPv2.L136_RamanujanHeatDescent ECDLPv2.L137_MultiPointFayDescent ECDLPv2.L138_SecpCMFrobenius
+          lake build ECDLPv2.L134_CountOracleCore ECDLPv2.L135_RamanujanPointwise ECDLPv2.L136_RamanujanHeatDescent ECDLPv2.L137_MultiPointFayDescent ECDLPv2.L138_SecpCMFrobenius ECDLPv2.L139_SecpCMPolylogResidue ECDLPv2.L140_SecpPolylogNetScalarLaw ECDLPv2.L141_SecpFrobeniusOddIsogeny
           lake env lean ResearchVerify.lean | tee "$RUNNER_TEMP/research-axioms.log"
           if grep -E "sorryAx|Lean\.ofReduceBool" "$RUNNER_TEMP/research-axioms.log"; then
             echo "Unexpected non-standard axiom in a research theorem." >&2
