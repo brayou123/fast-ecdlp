@@ -29,12 +29,54 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      # GitHub's Ubuntu 26.04 image includes SDKs and browsers not needed by Lean.
+      # Remove only known optional install trees; never touch Node, Git, Lean, or system libraries.
+      - name: Free runner disk space before Lean setup
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Disk space before cleanup:"
+          df -h /
+
+          remove_tree() {
+            local path="$1"
+            if [[ -e "$path" ]]; then
+              echo "Removing unused runner component: $path"
+              sudo du -sh "$path" || true
+              sudo rm -rf -- "$path"
+            fi
+          }
+
+          # Confirmed Android SDK root on the ubuntu-26.04 hosted image.
+          remove_tree /usr/local/lib/android/sdk
+
+          # Optional language SDKs and browser payloads; absent paths are simply skipped.
+          remove_tree /usr/share/dotnet
+          remove_tree /opt/ghc
+          remove_tree /usr/local/.ghcup
+          remove_tree "$HOME/.ghcup"
+          remove_tree /usr/share/swift
+          remove_tree /usr/local/swift
+          remove_tree /opt/google/chrome
+          remove_tree /usr/lib/chromium
+          remove_tree /usr/lib/firefox
+          remove_tree /usr/local/share/powershell
+          remove_tree /opt/microsoft/powershell
+
+          echo "Disk space after cleanup:"
+          df -h /
+
       # v2/lean reuses the v1 Mathlib package cache via ../../lean/.lake/packages.
-      # Set up that cache without building the full v1 project.
+      # Download the upstream Mathlib cache, but do not store the ~2 GB .lake tree
+      # in this repository's limited GitHub Actions cache quota.
       - uses: leanprover/lean-action@v1
         with:
           lake-package-directory: lean
           build: false
+          use-mathlib-cache: true
+          use-github-cache: false
+
       - name: Compile focused modules and print their axioms
         working-directory: v2/lean
         shell: bash
