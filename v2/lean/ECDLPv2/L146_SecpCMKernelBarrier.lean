@@ -79,7 +79,14 @@ theorem scalar_action_zero_implies_norm_divisible (a b : ℤ)
     eisensteinNorm a b =
         (a + b * μ) * (a + b * μ ^ 2) -
           ((a + b * μ) * (a + b * μ ^ 2) - eisensteinNorm a b) := by ring
-    _ = secpN * r' - secpN * s' := by rw [hr', hs']
+    _ = secpN * r' - secpN * s' := by
+      calc
+        (a + b * μ) * (a + b * μ ^ 2) -
+            ((a + b * μ) * (a + b * μ ^ 2) - eisensteinNorm a b)
+            = (a + b * μ) * (a + b * μ ^ 2) - secpN * s' := by
+                rw [hs']
+        _ = secpN * r' - secpN * s' := by
+                rw [hr']
     _ = secpN * (r' - s') := by ring
 
 /-- A positive Eisenstein norm below n certifies nonzero scalar action. -/
@@ -89,9 +96,21 @@ theorem scalar_action_nonzero_of_norm_lt (a b : ℤ)
     cmIndexAction a b ≠ 0 := by
   intro hzero
   have hdiv := scalar_action_zero_implies_norm_divisible a b hzero
-  have hmod := Int.emod_eq_zero_of_dvd hdiv
+  rcases hdiv with ⟨k, hk⟩
   have hn : 0 < secpN := by norm_num [secpN]
-  omega
+  by_cases hk0 : k ≤ 0
+  · have hprod : secpN * k ≤ 0 :=
+      mul_nonpos_of_nonneg_of_nonpos (le_of_lt hn) hk0
+    rw [hk] at hpos
+    omega
+  · have hkge : 1 ≤ k := by omega
+    have hprod : secpN ≤ secpN * k := by
+      calc
+        secpN = secpN * 1 := by ring
+        _ ≤ secpN * k :=
+          mul_le_mul_of_nonneg_left hkge (le_of_lt hn)
+    rw [hk] at hlt
+    omega
 
 /-- Every nonzero rounding residual acts nontrivially: its norm is in [1,7]. -/
 theorem split_delta_action_nonzero (a b : ℤ)
