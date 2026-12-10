@@ -37,6 +37,11 @@ theorem strings_prefix_filter (m : ℕ) (x : ECDLP109.Inst) (pref : List Bool) :
   rcases x with ⟨p, a, b, xR, yR, old⟩
   ext s
   simp [fullStrings, withPrefix, ECDLP109.strings]
+  constructor
+  · rintro ⟨hDisc, P, hStr, hPref, hPoints, hGeneric, hSum, hTarget⟩
+    exact ⟨⟨hDisc, P, hStr, hPoints, hGeneric, hSum, hTarget⟩, hPref⟩
+  · rintro ⟨⟨hDisc, P, hStr, hPoints, hGeneric, hSum, hTarget⟩, hPref⟩
+    exact ⟨hDisc, P, hStr, hPref, hPoints, hGeneric, hSum, hTarget⟩
 
 /-- Every full decomposition string has the exact fixed L109 encoding length. -/
 theorem fullStrings_length (m : ℕ) (x : ECDLP109.Inst) {s : List Bool}
@@ -97,7 +102,6 @@ private theorem appendSingletonInjective
   | cons head tail ih =>
       have h' : tail ++ [a] = tail ++ [b] := by
         injection h with hHead hTail
-        exact hTail
       exact ih h'
 
 /-- A string cannot extend both different one-bit children of the same prefix. -/
@@ -112,8 +116,8 @@ theorem child_prefixes_disjoint (pref s : List Bool) :
       pref ++ [false] = List.take (pref ++ [false]).length s := hFalse'
       _ = List.take (pref ++ [true]).length s := by rw [hLen]
       _ = pref ++ [true] := hTrue'.symm
-  have hTail : [false] = [true] := appendSingletonInjective pref hEq
-  simp at hTail
+  have hTail : false = true := appendSingletonInjective pref hEq
+  cases hTail
 
 /-- The actual L109 prefix-filtered set splits into its two disjoint children. -/
 theorem strings_split (m : ℕ) (x : ECDLP109.Inst) (pref : List Bool)
