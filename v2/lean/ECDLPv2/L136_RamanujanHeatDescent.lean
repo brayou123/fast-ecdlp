@@ -58,7 +58,9 @@ theorem horizontal_rate_period_invariant
     (periodJump zeta p dp d2p : ℚ) :
     heatTauRate (zeta - periodJump) p dp d2p - (zeta - periodJump) * dp =
       horizontalHeatRate zeta p dp d2p := by
-  unfold heatTauRate horizontalHeatRate
+  change ((zeta - periodJump) * dp - p ^ 2 + d2p / 2)
+      - (zeta - periodJump) * dp =
+    (zeta * dp - p ^ 2 + d2p / 2) - zeta * dp
   ring
 
 /-- After removing the transport term, ζ itself disappears. -/
@@ -86,8 +88,8 @@ theorem point_heat_horizontal_rate_eq
     (zeta x y a g2 : ℚ) :
     pointHeatHorizontalRate zeta x y a g2 =
       2 * x ^ 2 - 2 * a * x - a ^ 2 - g2 / 4 := by
-  unfold pointHeatHorizontalRate horizontalHeatRate heatTauRate
-    modifiedWp wpSecondRate
+  unfold pointHeatHorizontalRate horizontalHeatRate modifiedWp wpSecondRate
+  unfold heatTauRate
   ring
 
 /-- On the j=0 fibre, g₂=0. The resulting single-point quantity is a
