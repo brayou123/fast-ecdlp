@@ -1,6 +1,7 @@
 import ECDLPv2.L134_CountOracleCore
 import ECDLPv2.L135_RamanujanPointwise
 import ECDLPv2.L136_RamanujanHeatDescent
+import ECDLPv2.L137_MultiPointFayDescent
 
 /-! Focused axiom report for the current research modules. -/
 
@@ -19,3 +20,6 @@ import ECDLPv2.L136_RamanujanHeatDescent
 #print axioms ECDLPv2.RamanujanHeatDescent.point_heat_horizontal_rate_eq
 #print axioms ECDLPv2.RamanujanHeatDescent.j0_point_heat_horizontal_rate_eq
 #print axioms ECDLPv2.RamanujanHeatDescent.j0_point_heat_rate_y_sign_invariant
+#print axioms ECDLPv2.MultiPointFayDescent.addition_product_reduction
+#print axioms ECDLPv2.MultiPointFayDescent.descended_fay_identity_reduces_to_product
+#print axioms ECDLPv2.MultiPointFayDescent.modular_shift_cancels_from_residual
