@@ -30,8 +30,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # GitHub's Ubuntu 26.04 image includes SDKs and browsers not needed by Lean.
-      # Remove only known optional install trees; never touch Node, Git, Lean, or system libraries.
+      # Remove optional SDKs and browsers not needed by Lean.
+      # Never remove Git, Node, Lean, or system libraries.
       - name: Free runner disk space before Lean setup
         shell: bash
         run: |
@@ -48,10 +48,7 @@ jobs:
             fi
           }
 
-          # Confirmed Android SDK root on the ubuntu-26.04 hosted image.
           remove_tree /usr/local/lib/android/sdk
-
-          # Optional language SDKs and browser payloads; absent paths are simply skipped.
           remove_tree /usr/share/dotnet
           remove_tree /opt/ghc
           remove_tree /usr/local/.ghcup
@@ -67,9 +64,8 @@ jobs:
           echo "Disk space after cleanup:"
           df -h /
 
-      # v2/lean reuses the v1 Mathlib package cache via ../../lean/.lake/packages.
-      # Download the upstream Mathlib cache, but do not store the ~2 GB .lake tree
-      # in this repository's limited GitHub Actions cache quota.
+      # Reuse the v1 dependency checkout to retrieve the official Mathlib cache.
+      # Do not save the multi-GB .lake tree in this repository's Actions cache quota.
       - uses: leanprover/lean-action@v1
         with:
           lake-package-directory: lean
@@ -77,14 +73,18 @@ jobs:
           use-mathlib-cache: true
           use-github-cache: false
 
-      - name: Compile focused modules and print their axioms
+      - name: Build focused modules and print their axioms
         working-directory: v2/lean
         shell: bash
         run: |
           set -euo pipefail
-          lake env lean ECDLPv2/L134_CountOracleCore.lean
-          lake env lean ECDLPv2/L135_RamanujanPointwise.lean
+
+          # `lake env lean file.lean` checks a file but does not emit its module .olean.
+          # Build these two module targets so ResearchVerify can import them afterward.
+          lake build ECDLPv2.L134_CountOracleCore ECDLPv2.L135_RamanujanPointwise
+
           lake env lean ResearchVerify.lean | tee "$RUNNER_TEMP/research-axioms.log"
+
           if grep -E "sorryAx|Lean\.ofReduceBool" "$RUNNER_TEMP/research-axioms.log"; then
             echo "Unexpected non-standard axiom in a research theorem." >&2
             exit 1
