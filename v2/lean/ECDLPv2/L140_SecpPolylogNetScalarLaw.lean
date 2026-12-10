@@ -57,10 +57,14 @@ theorem division_value_reduced_by_cm_chain_rule
         psiKAtG * psiPiAtG ^ (k ^ 2)) :
     psiPiAtKG * psiKAtG ^ (degPi - 1) =
       psiPiAtG ^ (k ^ 2) := by
-  have hIndex : degPi - 1 + 1 = degPi := by omega
   have hPow : psiKAtG ^ degPi =
       psiKAtG ^ (degPi - 1) * psiKAtG := by
-    rw [← hIndex, pow_succ]
+    calc
+      psiKAtG ^ degPi =
+          psiKAtG ^ (degPi - 1 + 1) := by
+        congr 1 <;> omega
+      _ = psiKAtG ^ (degPi - 1) * psiKAtG := by
+        rw [pow_succ]
   have hChain' :
       (psiPiAtKG * psiKAtG ^ (degPi - 1)) * psiKAtG =
         psiKAtG * psiPiAtG ^ (k ^ 2) := by
@@ -106,6 +110,7 @@ theorem division_value_log_scalar_identity
         log psiKAtG + (k ^ 2 : ℚ) * log psiPiAtG := by
     rw [hLogMul psiKAtG (psiPiAtG ^ (k ^ 2)) hK (pow_ne_zero _ hPiG)]
     rw [hLogPow psiPiAtG (k ^ 2) hPiG]
+    norm_cast
   have hLogChain := congrArg log hChain
   rw [hLeft, hRight] at hLogChain
   linarith
