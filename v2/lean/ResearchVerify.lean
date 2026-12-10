@@ -10,6 +10,7 @@ import ECDLPv2.L142_SecpCMZeroLattice
 import ECDLPv2.L143_SecpCMKernelShiftRecurrence
 import ECDLPv2.L144_SecpCMBalancedRecurrence
 import ECDLPv2.L145_SecpCMNormContraction
+import ECDLPv2.L146_SecpCMKernelBarrier
 
 /-! Focused axiom report for the current research modules. -/
 
@@ -100,3 +101,10 @@ import ECDLPv2.L145_SecpCMNormContraction
 #print axioms ECDLPv2.SecpCMKernelShiftRecurrence.shift_scalar_action_nonzero
 #print axioms ECDLPv2.SecpCMKernelShiftRecurrence.addSubgroup_eq_of_le_of_index_eq
 #print axioms ECDLPv2.SecpCMKernelShiftRecurrence.middle_value_square_from_shift
+#print axioms ECDLPv2.SecpCMKernelBarrier.omega_eigenvalue_cubic_residue
+#print axioms ECDLPv2.SecpCMKernelBarrier.scalar_action_zero_implies_norm_divisible
+#print axioms ECDLPv2.SecpCMKernelBarrier.scalar_action_nonzero_of_norm_lt
+#print axioms ECDLPv2.SecpCMKernelBarrier.split_delta_action_nonzero
+#print axioms ECDLPv2.SecpCMKernelBarrier.split_children_scalar_actions_nonzero
+#print axioms ECDLPv2.SecpCMKernelBarrier.balanced_relation_indices_nonzero
+#print axioms ECDLPv2.SecpCMKernelBarrier.target_root_relation_indices_nonzero
