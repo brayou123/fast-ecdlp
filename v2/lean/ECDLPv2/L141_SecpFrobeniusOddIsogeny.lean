@@ -199,8 +199,10 @@ theorem plus_one_eds_square_class_identity
   calc
     r * (w * phiAtG ^ (k ^ 2)) * w ^ (degree - 5) =
         (r * w ^ (degree - 4)) * phiAtG ^ (k ^ 2) := by
-          rw [hPower]
-          ring
+          calc
+            r * (w * phiAtG ^ (k ^ 2)) * w ^ (degree - 5) =
+                r * (w * w ^ (degree - 5)) * phiAtG ^ (k ^ 2) := by ring
+            _ = (r * w ^ (degree - 4)) * phiAtG ^ (k ^ 2) := by rw [hPower]
     _ = c ^ (k ^ 2) * phiAtG ^ (k ^ 2) := by rw [hChain]
     _ = (c * phiAtG) ^ (k ^ 2) := by rw [mul_pow]
 
