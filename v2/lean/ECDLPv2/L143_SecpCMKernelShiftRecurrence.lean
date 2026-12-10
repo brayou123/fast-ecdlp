@@ -43,7 +43,7 @@ Specialize alpha=phi_q and beta=rho.  At a nonzero rational point P,
 where c_P is the first local coefficient of Psi_rho at P.  The factor is a
 square.  Hence this recurrence controls products, not a single translated
 value.  At q=0 it determines U_0(P)^2 from U_1(P) and U_{-1}(P), but does
-not select the sign of U_0(P).  Since p = 3 mod 4, the two roots +/-U_0
+not select the sign of U_0(P).  Since p = 3 mod 4, the two roots U_0 and -U_0
 have opposite quadratic characters.  This is the precise remaining
 one-bit ambiguity; no parity oracle or ECDLP speedup is claimed.
 
