@@ -35,14 +35,15 @@ theorem strings_prefix_filter (m : ℕ) (x : ECDLP109.Inst) (pref : List Bool) :
     ECDLP109.strings m (withPrefix x pref) =
       {s | s ∈ fullStrings m x ∧ pref <+: s} := by
   rcases x with ⟨p, a, b, xR, yR, old⟩
-  ext s
-  simp [fullStrings, withPrefix, ECDLP109.strings]
-  constructor
-  · rintro ⟨hDisc, P, hStr, hPref, hPoints, hGeneric, hSum, hTarget⟩
-    exact ⟨⟨hDisc, P, hStr, hPoints, hGeneric, hSum, hTarget⟩, hPref⟩
-  · rintro ⟨⟨hDisc, P, hStr, hPoints, hGeneric, hSum, hTarget⟩, hPref⟩
-    exact ⟨hDisc, P, hStr, hPref, hPoints, hGeneric, hSum, hTarget⟩
-
+  by_cases hp : p.Prime
+  · ext s
+    simp [fullStrings, withPrefix, ECDLP109.strings, hp]
+    constructor
+    · rintro ⟨hDisc, P, hStr, hPref, hPoints, hGeneric, hSum, hTarget⟩
+      exact ⟨⟨hDisc, P, hStr, hPoints, hGeneric, hSum, hTarget⟩, hPref⟩
+    · rintro ⟨⟨hDisc, P, hStr, hPoints, hGeneric, hSum, hTarget⟩, hPref⟩
+      exact ⟨hDisc, P, hStr, hPref, hPoints, hGeneric, hSum, hTarget⟩
+  · simp [fullStrings, withPrefix, ECDLP109.strings, hp]
 /-- Every full decomposition string has the exact fixed L109 encoding length. -/
 theorem fullStrings_length (m : ℕ) (x : ECDLP109.Inst) {s : List Bool}
     (hs : s ∈ fullStrings m x) : s.length = stringLength m x := by
