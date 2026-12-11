@@ -80,7 +80,7 @@ def findIndexNat : (xs : List Nat) → Nat → Option Nat
 /-- A member is found at a bounded position whose list value is the member. -/
 theorem findIndexNat_spec (xs : List Nat) (value : Nat)
     (hmem : value ∈ xs) :
-    ∃ n (hn : n < xs.length),
+    ∃ n, ∃ hn : n < xs.length,
       findIndexNat xs value = some n ∧ xs.get ⟨n, hn⟩ = value := by
   induction xs generalizing value with
   | nil =>
@@ -136,6 +136,7 @@ theorem findIndexNat_get (xs : List Nat) (j : Fin xs.length)
           rw [List.get_cons_succ']
           simp only [findIndexNat, if_neg hheadNe]
           rw [ih j htailNodup]
+          rfl
 
 /-- Executably extract a value from an option after a successful `isSome`
     test.  The impossible `none` branch is eliminated by its Boolean proof. -/
