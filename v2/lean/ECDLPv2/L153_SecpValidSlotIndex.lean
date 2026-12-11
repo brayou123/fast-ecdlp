@@ -8,11 +8,10 @@ This module filters that space in its natural order, retaining exactly the
 slots whose coordinate decoder succeeds.  The resulting list is duplicate
 free, and its `Fin length` indices are a constructive dense label space.
 
-The ranking operation searches a list of natural slot values, so it does not
-need a classical equality instance for `Fin`.  The reverse map constructs a
-bounded `Fin` directly from the selected natural value.  The bijection with
-L148's `FactorPoint` subtype and the five-block group-sum parser remain later
-obligations.
+The rank operation below is a recursive Nat search that returns a bounded
+index directly.  It avoids `List.idxOf` and its generic membership-to-bound
+lemma, which caused the previous denseIndex declaration to depend on
+`Classical.choice`.
 -/
 
 namespace ECDLPv2.L153
@@ -64,6 +63,64 @@ theorem validSlotValues_nodup (p a b B : Nat) :
     intro x y hxy
     exact Fin.ext hxy)
 
+/-- Find the first occurrence of a Nat and return its position with a bound
+    tied to the input list length.  Equality is decidable in Nat, so this
+    definition is executable and does not require a classical BEq instance. -/
+def findIndexFin : (xs : List Nat) → Nat → Option (Fin xs.length)
+  | [], _ => none
+  | x :: xs, value =>
+      if x = value then
+        some ⟨0, by simp⟩
+      else
+        (findIndexFin xs value).map Fin.succ
+
+/-- A member of the list is found, together with a position whose value is it. -/
+theorem findIndexFin_spec (xs : List Nat) (value : Nat)
+    (hmem : value ∈ xs) :
+    ∃ j : Fin xs.length,
+      findIndexFin xs value = some j ∧ xs.get j = value := by
+  induction xs generalizing value with
+  | nil =>
+      simp at hmem
+  | cons x xs ih =>
+      simp only [List.mem_cons] at hmem
+      rcases hmem with hhead | htail
+      · subst value
+        refine ⟨0, ?_, ?_⟩ <;> simp [findIndexFin]
+      · by_cases hx : x = value
+        · refine ⟨0, ?_, ?_⟩ <;> simp [findIndexFin, hx]
+        · obtain ⟨j, hj, hget⟩ := ih htail
+          refine ⟨j.succ, ?_, ?_⟩
+          · simp [findIndexFin, hx, hj]
+          · simpa using hget
+
+/-- The Nat search succeeds whenever the searched value is a list member. -/
+theorem findIndexFin_isSome_of_mem (xs : List Nat) (value : Nat)
+    (hmem : value ∈ xs) :
+    (findIndexFin xs value).isSome = true := by
+  obtain ⟨j, hfind, _⟩ := findIndexFin_spec xs value hmem
+  simp [hfind]
+
+/-- On a duplicate-free list, searching for the element at position `j`
+    returns exactly `j`. -/
+theorem findIndexFin_get (xs : List Nat) (j : Fin xs.length)
+    (hnodup : xs.Nodup) :
+    findIndexFin xs (xs.get j) = some j := by
+  induction xs generalizing j hnodup with
+  | nil =>
+      exact Fin.elim0 j
+  | cons x xs ih =>
+      cases j using Fin.cases with
+      | zero =>
+          simp [findIndexFin]
+      | succ j =>
+          have htailNodup : xs.Nodup := (List.nodup_cons.mp hnodup).2
+          have hheadNe : x ≠ xs.get j := by
+            intro hEq
+            apply (List.nodup_cons.mp hnodup).1
+            simpa [hEq] using (List.get_mem j)
+          simp [findIndexFin, hheadNe, ih j htailNodup]
+
 /-- Recover a rectangular slot from the natural value at dense position `j`.
     Membership in the mapped list supplies its bound by `2 * B`; only this
     proof is erased at runtime, so the returned value is a direct list lookup. -/
@@ -82,12 +139,14 @@ theorem denseSlot_value (p a b B : Nat)
   rfl
 
 /-- Convert a successful rectangular slot into its dense `Fin length` label.
-    The `idxOf` search is over natural values, so this definition is executable. -/
+    The recursive search returns its own bounded index, so no generic
+    membership-to-`idxOf` bound theorem is required. -/
 def denseIndex (p a b B : Nat) (i : Fin (2 * B))
     (hvalid : (ECDLPv2.L152.decodeSlot p a b B i).isSome = true) :
     Fin (validSlotValues p a b B).length :=
-  ⟨(validSlotValues p a b B).idxOf i.val,
-    List.idxOf_lt_length_of_mem ((mem_validSlotValues p a b B i).2 hvalid)⟩
+  (findIndexFin (validSlotValues p a b B) i.val).get
+    (findIndexFin_isSome_of_mem (validSlotValues p a b B) i.val
+      ((mem_validSlotValues p a b B i).2 hvalid))
 
 /-- Every dense label recovers a slot whose L152 decoder succeeds. -/
 theorem denseSlot_valid (p a b B : Nat)
@@ -102,10 +161,11 @@ theorem denseSlot_valid (p a b B : Nat)
 theorem denseIndex_denseSlot (p a b B : Nat)
     (j : Fin (validSlotValues p a b B).length) :
     denseIndex p a b B (denseSlot p a b B j) (denseSlot_valid p a b B j) = j := by
-  apply Fin.ext
-  change (validSlotValues p a b B).idxOf (denseSlot p a b B j).val = j.val
+  unfold denseIndex
   rw [denseSlot_value]
-  exact List.get_idxOf (validSlotValues_nodup p a b B) j
+  rw [findIndexFin_get (validSlotValues p a b B) j
+    (validSlotValues_nodup p a b B)]
+  rfl
 
 /-- A valid rectangular slot is recovered from its dense rank. -/
 theorem denseSlot_denseIndex (p a b B : Nat) (i : Fin (2 * B))
@@ -113,17 +173,14 @@ theorem denseSlot_denseIndex (p a b B : Nat) (i : Fin (2 * B))
     denseSlot p a b B (denseIndex p a b B i hvalid) = i := by
   have hmem : i.val ∈ validSlotValues p a b B :=
     (mem_validSlotValues p a b B i).2 hvalid
-  have hlt : (validSlotValues p a b B).idxOf i.val <
-      (validSlotValues p a b B).length :=
-    List.idxOf_lt_length_of_mem hmem
-  have hindex : denseIndex p a b B i hvalid =
-      ⟨(validSlotValues p a b B).idxOf i.val, hlt⟩ := by
-    apply Fin.ext
+  obtain ⟨j, hfind, hget⟩ := findIndexFin_spec
+    (validSlotValues p a b B) i.val hmem
+  have hindex : denseIndex p a b B i hvalid = j := by
+    unfold denseIndex
+    rw [hfind]
     rfl
   rw [hindex]
   apply Fin.ext
-  change (validSlotValues p a b B).get
-    ⟨(validSlotValues p a b B).idxOf i.val, hlt⟩ = i.val
-  exact List.idxOf_get hlt
+  simpa [denseSlot] using hget
 
 end ECDLPv2.L153

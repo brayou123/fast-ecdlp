@@ -82,6 +82,12 @@ import ECDLPv2.L146_SecpCMKernelBarrier
 #print axioms ECDLPv2.L153.validSlotValues
 #print axioms ECDLPv2.L153.mem_validSlotValues
 #print axioms ECDLPv2.L153.validSlotValues_nodup
+#print axioms ECDLPv2.L153.findIndexFin
+#print axioms ECDLPv2.L153.findIndexFin_spec
+#print axioms ECDLPv2.L153.findIndexFin_isSome_of_mem
+#print axioms ECDLPv2.L153.findIndexFin_get
+#print axioms ECDLPv2.L153.denseSlot
+#print axioms ECDLPv2.L153.denseSlot_value
 #print axioms ECDLPv2.L153.denseIndex
 #print axioms ECDLPv2.L153.denseSlot
 #print axioms ECDLPv2.L153.denseSlot_valid
