@@ -1,4 +1,3 @@
-import ECDLP.ZModPrimeField
 import ECDLPv2.L147_SemaevPrefixCountBridge
 import ECDLP.L46_Oracle
 import ECDLP.L46_Bridge
@@ -33,10 +32,6 @@ namespace ECDLPv2.L148
 open WeierstrassCurve WeierstrassCurve.Affine
 
 variable {p : ℕ} [Fact p.Prime]
-
-/-- Match L109's prime-field CommRing choice in every affine point type. -/
-local instance instL148ZModCommRing : CommRing (ZMod p) :=
-  ECDLP.zmodCommRingOfPrime p
 
 /-- The short Weierstrass model used by L109 for natural coefficients. -/
 def shortCurve (p a b : ℕ) [Fact p.Prime] : WeierstrassCurve (ZMod p) :=
@@ -107,7 +102,7 @@ theorem count_positive_to_Dec (a b : ℕ)
       obtain ⟨hS, hx⟩ := hGeneric k hk
       refine ⟨hS, ?_⟩
       rw [hCoord, hCoord]
-      simpa [xy] using hx
+      exact hx
     have hTarget' :
         ECDLP.L30.coord ((shortCurve p a b).toAffine) ((List.ofFn P).sum) =
           (q.1, q.2) := by
@@ -159,7 +154,7 @@ theorem dec_witness_to_count_positive (a b : ℕ)
     change s ∈ ECDLP109.strings 5 (p, a, b, q.1.val, q.2.val, [])
     simp only [ECDLP109.strings, dif_pos hp, Set.mem_setOf_eq]
     refine ⟨hDisc, P, ?_, List.nil_prefix, ?_, ?_, hCond.2.2.1, ?_⟩
-    · simp [s, B, xy, boxBound]
+    · rfl
     · intro i
       refine ⟨(hCond.1 i).1, ?_⟩
       have hx := (hCond.1 i).2
@@ -169,17 +164,10 @@ theorem dec_witness_to_count_positive (a b : ℕ)
       obtain ⟨hS, hx⟩ := hCond.2.1 k hk
       refine ⟨hS, ?_⟩
       rw [hCoord, hCoord] at hx
-      simpa [xy] using hx
-    · have hTargetCoord :
-          xy ((List.ofFn P).sum) =
-            ((q.1.val : ZMod p), (q.2.val : ZMod p)) := by
-        calc
-          xy ((List.ofFn P).sum) =
-              ECDLP.L30.coord ((shortCurve p a b).toAffine) ((List.ofFn P).sum) :=
-            (hCoord _).symm
-          _ = (q.1, q.2) := hCond.2.2.2
-          _ = ((q.1.val : ZMod p), (q.2.val : ZMod p)) := by simp
-      simpa [xy] using hTargetCoord
+      simpa [xy, List.ofFn] using hx
+    · change ECDLP.L30.coord ((shortCurve p a b).toAffine) ((List.ofFn P).sum) =
+          ((q.1.val : ZMod p), (q.2.val : ZMod p))
+      simpa using hCond.2.2.2
   have hNew : (ECDLP109.strings 5 inst).Nonempty := ⟨s, hs⟩
   have hCountNe : ECDLP109.count 5 inst ≠ 0 := by
     intro hZero
