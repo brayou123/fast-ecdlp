@@ -68,6 +68,19 @@ theorem boxBound_eq_sInf (p : ℕ) :
 
 end ECDLPv2.L148
 
+namespace ECDLPv2.L148
+
+open WeierstrassCurve WeierstrassCurve.Affine
+
+/-- Computational x-coordinate of an affine Weierstrass point.
+This adapter needs only the curve's commutative-ring structure, not a field. -/
+def affineX {R : Type*} [CommRing R] (W : WeierstrassCurve R) :
+    W.toAffine.Point → R
+  | .zero => 0
+  | .some x _ _ => x
+
+end ECDLPv2.L148
+
 noncomputable section
 
 namespace ECDLPv2.L148
@@ -76,10 +89,9 @@ open WeierstrassCurve WeierstrassCurve.Affine
 
 variable {p : ℕ} [Fact p.Prime]
 
-/-- Use exactly the field parent CommRing selected inside L109.strings. -/
 /-- Use ZMod's canonical ring structure. Mathlib makes this definitionally
     equal to the CommRing parent of its prime-field instance. -/
-local instance instL148FieldCommRing : CommRing (ZMod p) :=
+local instance instL148ZModCommRing : CommRing (ZMod p) :=
   ZMod.commRing p
 
 /-- Transparent alias of the literal short curve used by L109.
@@ -213,7 +225,7 @@ theorem dec_witness_to_count_positive (a b : ℕ)
 x=0, matching L109 exactly; no positivity filter is applied. -/
 abbrev FactorPoint (a b : ℕ) :=
   {P : (shortCurve p a b).toAffine.Point //
-    P ≠ 0 ∧ (ECDLP.L43.xco (shortCurve p a b).toAffine P).val < boxBound p}
+    P ≠ 0 ∧ (ECDLPv2.L148.affineX (shortCurve p a b) P).val < boxBound p}
 
 /-- The subtype is finite because the ambient affine curve is finite; the
 predicate's decision procedure is supplied classically. -/
@@ -238,14 +250,14 @@ noncomputable def factorPointLabel (a b : ℕ)
 noncomputable def factorPointIndex (a b : ℕ)
     (P : (shortCurve p a b).toAffine.Point)
     (hP : P ≠ 0 ∧
-      (ECDLP.L43.xco (shortCurve p a b).toAffine P).val < boxBound p) :
+      (ECDLPv2.L148.affineX (shortCurve p a b) P).val < boxBound p) :
     Fin (Fintype.card (FactorPoint (p := p) a b)) :=
   factorPointEquiv (p := p) a b ⟨P, hP⟩
 
 theorem factorPointLabel_index (a b : ℕ)
     (P : (shortCurve p a b).toAffine.Point)
     (hP : P ≠ 0 ∧
-      (ECDLP.L43.xco (shortCurve p a b).toAffine P).val < boxBound p) :
+      (ECDLPv2.L148.affineX (shortCurve p a b) P).val < boxBound p) :
     factorPointLabel (p := p) a b (factorPointIndex (p := p) a b P hP) = P := by
   simp [factorPointLabel, factorPointIndex]
 
@@ -260,14 +272,22 @@ theorem dec_to_factor_labels (a b : ℕ)
       ∑ j, factorPointLabel (p := p) a b (t j) = R := by
   have hmem := (ECDLP.L46.mem_Dec (W := (shortCurve p a b).toAffine)
     (fun x : ZMod p => x.val < boxBound p) 4 R P).mp hDec
+  have hbase (i : Fin 5) :
+      P i ≠ 0 ∧
+        (ECDLPv2.L148.affineX (shortCurve p a b) (P i)).val < boxBound p := by
+    have hi := hmem.1 i
+    have hx : ECDLPv2.L148.affineX (shortCurve p a b) (P i) =
+        ECDLP.L43.xco (shortCurve p a b).toAffine (P i) := by
+      cases P i <;> rfl
+    exact ⟨hi.1, by rw [hx]; exact hi.2⟩
   let t : Fin 5 → Fin (Fintype.card (FactorPoint (p := p) a b)) :=
-    fun i => factorPointIndex (p := p) a b (P i) (hmem.1 i)
+    fun i => factorPointIndex (p := p) a b (P i) (hbase i)
   refine ⟨t, ?_⟩
   calc
     ∑ j, factorPointLabel (p := p) a b (t j) = ∑ j, P j := by
       apply Finset.sum_congr rfl
       intro j hj
-      exact factorPointLabel_index (p := p) a b (P j) (hmem.1 j)
+      exact factorPointLabel_index (p := p) a b (P j) (hbase j)
     _ = R := hmem.2.2
 
 /-- Classical witness choice packages the mathematical oracle answer.  It is
