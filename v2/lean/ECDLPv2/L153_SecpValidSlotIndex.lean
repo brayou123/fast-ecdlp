@@ -69,7 +69,9 @@ def findIndexFin : (xs : List Nat) → Nat → Option (Fin xs.length)
       if x = value then
         some ⟨0, by simp⟩
       else
-        (findIndexFin xs value).map Fin.succ
+        match findIndexFin xs value with
+        | none => none
+        | some j => some j.succ
 
 /-- A member of the list is found, together with a position whose value is it. -/
 theorem findIndexFin_spec (xs : List Nat) (value : Nat)
