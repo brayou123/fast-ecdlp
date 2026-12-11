@@ -174,3 +174,15 @@ import ECDLPv2.L146_SecpCMKernelBarrier
 #print axioms ECDLPv2.SecpCMKernelBarrier.split_children_scalar_actions_nonzero
 #print axioms ECDLPv2.SecpCMKernelBarrier.balanced_relation_indices_nonzero
 #print axioms ECDLPv2.SecpCMKernelBarrier.target_root_relation_indices_nonzero
+
+/-! L154 AXIOM-SOURCE PROBE: temporary diagnostic declarations. -/
+#print axioms ECDLPv2.L151.square_mod_iff
+#print axioms ECDLPv2.L148.affineX
+#print axioms WeierstrassCurve.Affine.evalEval_polynomialX
+#print axioms WeierstrassCurve.Affine.evalEval_polynomialY
+#print axioms WeierstrassCurve.Affine.nonsingular_iff'
+#print axioms WeierstrassCurve.Affine.nonsingular_iff_variableChange
+#print axioms WeierstrassCurve.Affine.equation_iff_variableChange
+#print axioms WeierstrassCurve.Affine.equation_iff_nonsingular_of_Δ_ne_zero
+#print axioms WeierstrassCurve.Affine.Point.some_ne_zero
+#print axioms ECDLPv2.L154.slotToFactorPoint
