@@ -94,6 +94,7 @@ import ECDLPv2.L146_SecpCMKernelBarrier
 #print axioms ECDLPv2.L153.denseSlot_valid
 #print axioms ECDLPv2.L153.denseIndex_denseSlot
 #print axioms ECDLPv2.L153.denseSlot_denseIndex
+#print axioms ECDLPv2.L148.boxBound
 #print axioms ECDLPv2.L154.slotToFactorPoint
 #print axioms ECDLPv2.L154.slotToFactorPoint_isSome
 #print axioms ECDLPv2.L154.denseFactorPoint

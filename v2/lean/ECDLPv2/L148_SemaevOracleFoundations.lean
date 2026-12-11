@@ -1,6 +1,7 @@
 import ECDLPv2.L147_SemaevPrefixCountBridge
 import ECDLP.L46_Oracle
 import ECDLP.L46_Bridge
+import Mathlib.Analysis.SpecialFunctions.Pow.NthRootLemmas
 
 /-!
 # L148: bridge positive L109 counts to labelled factor-base decompositions.
@@ -25,6 +26,48 @@ algorithmic oracle.  Replacing this choice by an efficient decoder is the
 next concrete obligation.
 -/
 
+namespace ECDLPv2.L148
+
+/-- Computable ceiling of the fifth root: the least `B` with `p ≤ B ^ 5`.
+The `p = 0` case is separated because the empty predecessor would otherwise
+make the formula return one. `Nat.nthRoot` uses the executable Newton method. -/
+def boxBound (p : ℕ) : ℕ :=
+  if p = 0 then 0 else Nat.nthRoot 5 (p - 1) + 1
+
+/-- The executable bound is the least natural number whose fifth power
+covers `p`. This specification is also used to identify it with L109's
+mathematical `sInf` bound. -/
+theorem boxBound_spec (p : ℕ) :
+    p ≤ boxBound p ^ 5 ∧ ∀ B : ℕ, p ≤ B ^ 5 → boxBound p ≤ B := by
+  by_cases hp : p = 0
+  · subst p
+    simp [boxBound]
+  · have hp0 : 0 < p := Nat.pos_of_ne_zero hp
+    have hpow : p - 1 < (Nat.nthRoot 5 (p - 1) + 1) ^ 5 :=
+      Nat.lt_pow_nthRoot_add_one (by decide : 5 ≠ 0) (p - 1)
+    refine ⟨?_, ?_⟩
+    · change p ≤ (if p = 0 then 0 else Nat.nthRoot 5 (p - 1) + 1) ^ 5
+      simp [hp]
+      omega
+    · intro B hB
+      have hlt : p - 1 < B ^ 5 := by omega
+      have hroot : Nat.nthRoot 5 (p - 1) < B :=
+        (Nat.nthRoot_lt_iff (by decide : 5 ≠ 0)).2 hlt
+      change (if p = 0 then 0 else Nat.nthRoot 5 (p - 1) + 1) ≤ B
+      simp [hp]
+      omega
+
+/-- Exact compatibility with the historical L109 `sInf` expression. -/
+theorem boxBound_eq_sInf (p : ℕ) :
+    boxBound p = sInf {B : ℕ | p ≤ B ^ 5} := by
+  have hnonempty : {B : ℕ | p ≤ B ^ 5}.Nonempty :=
+    ⟨boxBound p, (boxBound_spec p).1⟩
+  apply Nat.le_antisymm
+  · exact (boxBound_spec p).2 _ (Nat.sInf_mem hnonempty)
+  · exact Nat.sInf_le (boxBound_spec p).1
+
+end ECDLPv2.L148
+
 noncomputable section
 
 namespace ECDLPv2.L148
@@ -44,8 +87,6 @@ in declarations whose result type no longer mentions the modulus. -/
 abbrev shortCurve (p a b : ℕ) [Fact p.Prime] : WeierstrassCurve (ZMod p) :=
   ⟨0, 0, 0, (a : ZMod p), (b : ZMod p)⟩
 
-/-- The least box bound in the five-summand L109 encoding. -/
-noncomputable def boxBound (p : ℕ) : ℕ := sInf {B : ℕ | p ≤ B ^ 5}
 
 /-- L109 input for a nonzero target, using its canonical coordinate residues. -/
 def targetInst (a b : ℕ) (R : (shortCurve p a b).toAffine.Point) : ECDLP109.Inst :=
@@ -91,7 +132,7 @@ theorem count_positive_to_Dec (a b : ℕ)
       intro i
       obtain ⟨hne, hx⟩ := hPoints i
       refine ⟨hne, ?_⟩
-      simpa [boxBound] using hx
+      simpa only [boxBound_eq_sInf] using hx
     have hGeneric' : ∀ k : Fin 5, 0 < k.val →
         ((List.ofFn P).take k).sum ≠ 0 ∧
         (ECDLP.L30.coord ((shortCurve p a b).toAffine)
@@ -134,7 +175,6 @@ theorem dec_witness_to_count_positive (a b : ℕ)
   have hCond := (ECDLP.L46.cond_iff
       ((shortCurve p a b).toAffine) (boxBound p) q.1 q.2 P).2
     ⟨R, hR, rfl, hDec⟩
-  let B := boxBound p
   let s : List Bool :=
     ECDLP109.encodeDecomposition ((shortCurve p a b).toAffine) 5 (boxBound p) P
   have hs : s ∈ ECDLP109.strings 5 inst := by
@@ -146,11 +186,11 @@ theorem dec_witness_to_count_positive (a b : ℕ)
           ((shortCurve p a b).toAffine) 5 (sInf {B | p ≤ B ^ 5}) P =
         ECDLP109.encodeDecomposition
           ((shortCurve p a b).toAffine) 5 (boxBound p) P
-      simp [boxBound]
+      rw [boxBound_eq_sInf p]
     · intro i
       refine ⟨(hCond.1 i).1, ?_⟩
       have hx := (hCond.1 i).2
-      simpa [B, boxBound] using hx
+      simpa only [boxBound_eq_sInf] using hx
     · intro k hk
       obtain ⟨hS, hx⟩ := hCond.2.1 k hk
       refine ⟨hS, ?_⟩

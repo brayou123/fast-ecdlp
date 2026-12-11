@@ -23,6 +23,7 @@ on:
       - "v2/lean/ECDLPv2/L151_SecpFactorBaseRoot.lean"
       - "v2/lean/ECDLPv2/L152_SecpFactorSlotDecoder.lean"
       - "v2/lean/ECDLPv2/L153_SecpValidSlotIndex.lean"
+      - "v2/lean/ECDLPv2/L154_DenseFactorPointDecoder.lean"
       - "lean/ECDLP/L30_Chain.lean"
       - "lean/ECDLP/L35_Challenge.lean"
       - "v2/lean/ECDLPv2/L109_CountChallenge.lean"
@@ -52,6 +53,7 @@ on:
       - "v2/lean/ECDLPv2/L151_SecpFactorBaseRoot.lean"
       - "v2/lean/ECDLPv2/L152_SecpFactorSlotDecoder.lean"
       - "v2/lean/ECDLPv2/L153_SecpValidSlotIndex.lean"
+      - "v2/lean/ECDLPv2/L154_DenseFactorPointDecoder.lean"
       - "lean/ECDLP/L30_Chain.lean"
       - "lean/ECDLP/L35_Challenge.lean"
       - "v2/lean/ECDLPv2/L109_CountChallenge.lean"
@@ -117,6 +119,10 @@ jobs:
           lake env lean ResearchVerify.lean | tee "$RUNNER_TEMP/research-axioms.log"
           if grep -E "sorryAx|Lean\.ofReduceBool" "$RUNNER_TEMP/research-axioms.log"; then
             echo "Unexpected non-standard axiom in a research theorem." >&2
+            exit 1
+          fi
+          if grep -E "'ECDLPv2\.L148\.boxBound' depends on axioms:.*Classical\.choice" "$RUNNER_TEMP/research-axioms.log"; then
+            echo "The executable L148 fifth-root box bound unexpectedly depends on Classical.choice." >&2
             exit 1
           fi
           if grep -E "'ECDLPv2\.L153\.(slotIsValid|validSlots|validSlotValues|mem_validSlots|mem_validSlotValues|validSlots_nodup|validSlotValues_nodup|findIndexCert|findIndexCert_isSome_of_mem|findIndexCert_get|getSome|getSome_eq_of_eq_some|denseIndex|denseSlot|denseSlot_value|denseSlot_valid|denseIndex_denseSlot|denseSlot_denseIndex)' depends on axioms:.*Classical\.choice" "$RUNNER_TEMP/research-axioms.log"; then
