@@ -53,8 +53,8 @@ def denseSlot (p a b B : Nat) (j : Fin (validSlots p a b B).length) :
 theorem denseSlot_valid (p a b B : Nat)
     (j : Fin (validSlots p a b B).length) :
     (ECDLPv2.L152.decodeSlot p a b B (denseSlot p a b B j)).isSome = true := by
-  apply (mem_validSlots p a b B).1
-  exact List.get_mem _ _
+  exact (mem_validSlots p a b B (denseSlot p a b B j)).1
+    (List.get_mem _ _)
 
 /-- Ranking the slot at a dense position returns that same dense position. -/
 theorem denseIndex_denseSlot (p a b B : Nat)
@@ -63,13 +63,13 @@ theorem denseIndex_denseSlot (p a b B : Nat)
   apply Fin.ext
   change (validSlots p a b B).idxOf
     ((validSlots p a b B).get j) = j.val
-  exact (validSlots_nodup p a b B).idxOf_getElem j
+  rw [List.get_eq_getElem?, List.getElem?_eq_getElem j.isLt]
+  exact (validSlots_nodup p a b B).idxOf_getElem j j.isLt
 
 /-- A valid rectangular slot is recovered from its dense rank. -/
 theorem denseSlot_denseIndex (p a b B : Nat) (i : Fin (2 * B))
     (hvalid : (ECDLPv2.L152.decodeSlot p a b B i).isSome = true) :
     denseSlot p a b B (denseIndex p a b B i hvalid) = i := by
-  apply Fin.ext
   have hmem : i ∈ validSlots p a b B :=
     (mem_validSlots p a b B i).2 hvalid
   have hlt : (validSlots p a b B).idxOf i <
