@@ -83,7 +83,9 @@ import ECDLPv2.L146_SecpCMKernelBarrier
 #print axioms ECDLPv2.L153.mem_validSlotValues
 #print axioms ECDLPv2.L153.validSlotValues_nodup
 #print axioms ECDLPv2.L153.findIndexNat
-#print axioms ECDLPv2.L153.findIndexNat_spec
+#print axioms ECDLPv2.L153.findIndexNat_get_of_eq_some
+#print axioms ECDLPv2.L153.findIndexNat_getSome_rank_lt
+#print axioms ECDLPv2.L153.findIndexNat_getSome_value
 #print axioms ECDLPv2.L153.findIndexNat_isSome_of_mem
 #print axioms ECDLPv2.L153.findIndexNat_get
 #print axioms ECDLPv2.L153.getSome
