@@ -24,7 +24,7 @@ def rootCandidate (p : Nat) (z : ZMod p) : ZMod p :=
 theorem rootCandidate_eq_pow (p : Nat) [Fact p.Prime] (z : ZMod p) :
     rootCandidate p z = z ^ ((p + 1) / 4) := by
   unfold rootCandidate
-  rw [ZMod.natCast_mod, ← Nat.cast_pow, ZMod.natCast_zmod_val]
+  rw [ZMod.natCast_mod, Nat.cast_pow, ZMod.natCast_zmod_val]
 
 /-- If `z` is a square and `p = 3 mod 4`, the candidate is a square root. -/
 theorem rootCandidate_sq_of_square (p : Nat) [Fact p.Prime]
@@ -106,9 +106,7 @@ theorem selectRoot_eq_of_square_root (p : Nat) [Fact p.Prime]
     · have heq0 : rootCandidate p z = 0 := by simpa [hy0] using heq
       have hsign : sign = false := by
         have hzero : highYBit p (0 : ZMod p) = false := by
-          unfold highYBit
-          rw [ZMod.val_zero]
-          decide
+          simp [highYBit]
         rw [hy0, hzero] at hbit
         exact hbit.symm
       subst sign
