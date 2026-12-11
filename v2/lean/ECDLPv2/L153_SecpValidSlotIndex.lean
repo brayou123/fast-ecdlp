@@ -95,7 +95,7 @@ theorem findIndexNat_spec (xs : List Nat) (value : Nat)
       · by_cases hx : x = value
         · refine ⟨0, by simp, ?_, ?_⟩
           · simp [findIndexNat, hx]
-          · simp
+          · exact hx
         · obtain ⟨j, hjlt, hjfind, hjget⟩ := ih value htail
           have hbound : j + 1 < (x :: xs).length := by
             simpa using Nat.succ_lt_succ hjlt
