@@ -8,11 +8,10 @@ This module filters that space in its natural order, retaining exactly the
 slots whose coordinate decoder succeeds.  The resulting list is duplicate
 free, and its `Fin length` indices are a constructive dense label space.
 
-The construction uses only `List.finRange`, Boolean filtering, and `idxOf`.
-It does not use `Fintype.equivFin`, `Classical.choose`, or a noncomputable
-finite enumeration.  It is deliberately the first indexing layer: the
-bijection with L148's `FactorPoint` subtype and the five-block group-sum
-parser remain subsequent obligations.
+The ranking operation searches a list of natural slot values, so it does not
+need a classical equality instance for `Fin`.  This is an executable finite
+indexing layer; the bijection with L148's `FactorPoint` subtype and the
+five-block group-sum parser remain subsequent obligations.
 -/
 
 namespace ECDLPv2.L153
@@ -37,9 +36,7 @@ theorem validSlots_nodup (p a b B : Nat) :
   unfold validSlots
   exact (List.nodup_finRange (2 * B)).filter _
 
-/-- Natural-number projection of the valid slots.  Ranking uses Nat's
-    executable equality, avoiding an implicit classical `BEq` instance for
-    `Fin`.  Mapping preserves the number and order of valid slots. -/
+/-- Natural-number projection of the valid slots. -/
 def validSlotValues (p a b B : Nat) : List Nat :=
   (validSlots p a b B).map Fin.val
 
@@ -51,9 +48,9 @@ theorem mem_validSlotValues (p a b B : Nat) (i : Fin (2 * B)) :
   rw [List.mem_map]
   constructor
   · rintro ⟨j, hj, hji⟩
-    have hjvalid := (mem_validSlots p a b B j).1 hj
     have hji' : j = i := Fin.ext hji
-    simpa [hji'] using hjvalid
+    rw [hji'] at hj
+    exact (mem_validSlots p a b B i).1 hj
   · intro hvalid
     exact ⟨i, (mem_validSlots p a b B i).2 hvalid, rfl⟩
 
@@ -66,6 +63,19 @@ theorem validSlotValues_nodup (p a b B : Nat) :
     intro x y hxy
     exact Fin.ext hxy)
 
+/-- Recover the rectangular slot represented by a dense natural-value index. -/
+def denseSlot (p a b B : Nat)
+    (j : Fin (validSlotValues p a b B).length) : Fin (2 * B) :=
+  (validSlots p a b B).get (Fin.cast (by simp [validSlotValues]) j)
+
+/-- The value of the recovered slot is the natural value at dense position `j`.
+    This is the bridge between `List Nat` ranking and the original `Fin` slots. -/
+theorem denseSlot_value (p a b B : Nat)
+    (j : Fin (validSlotValues p a b B).length) :
+    (denseSlot p a b B j).val = (validSlotValues p a b B).get j := by
+  simp only [denseSlot, validSlotValues, List.get_eq_getElem,
+    List.getElem_map, Fin.val_cast]
+
 /-- Convert a successful rectangular slot into its dense `Fin length` label.
     The `idxOf` search is over natural values, so this definition is executable. -/
 def denseIndex (p a b B : Nat) (i : Fin (2 * B))
@@ -73,11 +83,6 @@ def denseIndex (p a b B : Nat) (i : Fin (2 * B))
     Fin (validSlotValues p a b B).length :=
   ⟨(validSlotValues p a b B).idxOf i.val,
     List.idxOf_lt_length_of_mem ((mem_validSlotValues p a b B i).2 hvalid)⟩
-
-/-- Recover the rectangular slot represented by a dense natural-value index. -/
-def denseSlot (p a b B : Nat)
-    (j : Fin (validSlotValues p a b B).length) : Fin (2 * B) :=
-  (validSlots p a b B).get (Fin.cast (by simp [validSlotValues]) j)
 
 /-- Every dense label recovers a slot whose L152 decoder succeeds. -/
 theorem denseSlot_valid (p a b B : Nat)
@@ -92,10 +97,7 @@ theorem denseIndex_denseSlot (p a b B : Nat)
     denseIndex p a b B (denseSlot p a b B j) (denseSlot_valid p a b B j) = j := by
   apply Fin.ext
   change (validSlotValues p a b B).idxOf (denseSlot p a b B j).val = j.val
-  have hget : (validSlotValues p a b B).get j =
-      (denseSlot p a b B j).val := by
-    simp [validSlotValues, denseSlot]
-  rw [← hget]
+  rw [denseSlot_value]
   exact List.get_idxOf (validSlotValues_nodup p a b B) j
 
 /-- A valid rectangular slot is recovered from its dense rank. -/
@@ -107,13 +109,13 @@ theorem denseSlot_denseIndex (p a b B : Nat) (i : Fin (2 * B))
   have hlt : (validSlotValues p a b B).idxOf i.val <
       (validSlotValues p a b B).length :=
     List.idxOf_lt_length_of_mem hmem
+  have hindex : denseIndex p a b B i hvalid =
+      ⟨(validSlotValues p a b B).idxOf i.val, hlt⟩ := by
+    apply Fin.ext
+    rfl
+  rw [hindex]
   apply Fin.ext
-  change ((validSlots p a b B).get
-    (Fin.cast (by simp [validSlotValues])
-      ⟨(validSlotValues p a b B).idxOf i.val, hlt⟩)).val = i.val
-  simpa [validSlotValues, denseSlot] using
-    (List.idxOf_get hlt :
-      (validSlotValues p a b B).get
-        ⟨(validSlotValues p a b B).idxOf i.val, hlt⟩ = i.val)
+  rw [denseSlot_value]
+  exact List.idxOf_get hlt
 
 end ECDLPv2.L153
