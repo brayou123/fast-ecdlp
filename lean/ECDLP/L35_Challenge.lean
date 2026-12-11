@@ -1,4 +1,5 @@
 import Mathlib.Algebra.Field.ZMod
+import ECDLP.L30_Chain
 import Mathlib.Computability.TuringMachine.Computable
 import Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Point
 import Mathlib.FieldTheory.Finite.Basic
@@ -34,10 +35,13 @@ def strings (m : ℕ) : Inst → Set (List Bool)
         (List.range (Nat.size B)).reverse.map (fun j => (xy (P i)).1.val.testBit j) ++
           [decide ((p - 1) / 2 < (xy (P i)).2.val)]).flatten
       {s | W.Δ ≠ 0 ∧ ∃ P : Fin m → W.toAffine.Point, str P = s ∧ π <+: s ∧
-        (∀ i, P i ≠ 0 ∧ (xy (P i)).1.val < B) ∧
+        (∀ i, P i ≠ 0 ∧ (ECDLP.L30.coord W.toAffine (P i)).1.val < B) ∧
         (∀ k : Fin m, 0 < k.val → let S := ((List.ofFn P).take k).sum
-          S ≠ 0 ∧ (xy S).1 ≠ (xy (P k)).1) ∧
-        (List.ofFn P).sum ≠ 0 ∧ xy (List.ofFn P).sum = ((xR : ZMod p), (yR : ZMod p))}
+          S ≠ 0 ∧ (ECDLP.L30.coord W.toAffine S).1 ≠
+            (ECDLP.L30.coord W.toAffine (P k)).1) ∧
+        (List.ofFn P).sum ≠ 0 ∧
+          ECDLP.L30.coord W.toAffine (List.ofFn P).sum =
+            ((xR : ZMod p), (yR : ZMod p))}
     else ∅
 
 open Classical in
