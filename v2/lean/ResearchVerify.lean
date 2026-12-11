@@ -52,6 +52,11 @@ import ECDLPv2.L146_SecpCMKernelBarrier
 #print axioms ECDLPv2.L148.logicalOracle_hOrc
 #print axioms ECDLPv2.L148.logicalOracle_accept_iff
 #print axioms ECDLPv2.L148.logicalOracle_hcG
+#print axioms ECDLPv2.L150.decodeBitsLE
+#print axioms ECDLPv2.L150.bitsLE
+#print axioms ECDLPv2.L150.encodeXBits
+#print axioms ECDLPv2.L150.decodeXBits
+#print axioms ECDLPv2.L150.decodeFactorCode
 #print axioms ECDLPv2.L150.decodeBitsLE_bitsLE
 #print axioms ECDLPv2.L150.decodeXBits_encodeXBits
 #print axioms ECDLPv2.L150.lt_two_pow_size

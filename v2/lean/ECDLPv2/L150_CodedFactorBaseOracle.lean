@@ -71,7 +71,7 @@ def decodeXBits (bits : List Bool) : Nat :=
 theorem decodeXBits_encodeXBits (x k : Nat) (hx : x < 2 ^ k) :
     decodeXBits ((List.range k).reverse.map (fun j => x.testBit j)) = x := by
   change decodeBitsLE (((List.range k).reverse.map (fun j => x.testBit j)).reverse) = x
-  rw [List.reverse_map, List.reverse_reverse]
+  rw [List.map_reverse, List.reverse_reverse]
   rw [← bitsLE_eq_range_map x k]
   exact decodeBitsLE_bitsLE x k hx
 
@@ -86,7 +86,6 @@ theorem lt_two_pow_size (n : Nat) : n < 2 ^ Nat.size n := by
           Nat.binaryRec 0 (fun _ _ ih => Nat.succ ih) (Nat.bit b n) =
             Nat.binaryRec 0 (fun _ _ ih => Nat.succ ih) n + 1
         rw [Nat.binaryRec_eq b n (Or.inr h)]
-        rfl
       rw [hsize, Nat.bit_val, pow_succ]
       cases b <;> simp <;> omega
 
