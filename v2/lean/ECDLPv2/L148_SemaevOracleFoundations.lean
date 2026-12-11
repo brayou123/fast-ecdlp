@@ -34,6 +34,10 @@ open WeierstrassCurve WeierstrassCurve.Affine
 
 variable {p : ℕ} [Fact p.Prime]
 
+/-- Match L109's prime-field CommRing choice in every affine point type. -/
+local instance instL148ZModCommRing : CommRing (ZMod p) :=
+  ECDLP.zmodCommRingOfPrime p
+
 /-- The short Weierstrass model used by L109 for natural coefficients. -/
 def shortCurve (p a b : ℕ) [Fact p.Prime] : WeierstrassCurve (ZMod p) :=
   ⟨0, 0, 0, (a : ZMod p), (b : ZMod p)⟩
@@ -74,9 +78,8 @@ theorem count_positive_to_Dec (a b : ℕ)
     simpa [x, targetInst, ECDLPv2.L147.fullStrings,
       ECDLPv2.L147.withPrefix] using hs0
   simp only [targetInst] at hs
-  -- Use exactly the curve expression appearing in the theorem's point type.
-  -- An independently annotated `Affine (ZMod p)` may select ZMod.instField,
-  -- while L109's local curve was elaborated with ZMod.commRing.
+  -- The file-local instance above makes the CommRing parameter of every
+  -- affine point agree definitionally with the one selected by L109.
   let xy : (shortCurve p a b).toAffine.Point → ZMod p × ZMod p := fun Q =>
     match Q with
     | .zero => (0, 0)
@@ -94,7 +97,7 @@ theorem count_positive_to_Dec (a b : ℕ)
       obtain ⟨hne, hx⟩ := hPoints i
       refine ⟨hne, ?_⟩
       rw [hCoord]
-      simpa [boxBound] using hx
+      simpa [boxBound, xy] using hx
     have hGeneric' : ∀ k : Fin 5, 0 < k.val →
         ((List.ofFn P).take k).sum ≠ 0 ∧
         (ECDLP.L30.coord ((shortCurve p a b).toAffine)
@@ -104,12 +107,12 @@ theorem count_positive_to_Dec (a b : ℕ)
       obtain ⟨hS, hx⟩ := hGeneric k hk
       refine ⟨hS, ?_⟩
       rw [hCoord, hCoord]
-      exact hx
+      simpa [xy] using hx
     have hTarget' :
         ECDLP.L30.coord ((shortCurve p a b).toAffine) ((List.ofFn P).sum) =
           (q.1, q.2) := by
       rw [hCoord]
-      simpa [q] using hTarget
+      simpa [q, xy] using hTarget
     have hData := (ECDLP.L46.cond_iff
         ((shortCurve p a b).toAffine) (boxBound p) q.1 q.2 P).1
       ⟨hPoints', hGeneric', hSum, hTarget'⟩
@@ -156,25 +159,27 @@ theorem dec_witness_to_count_positive (a b : ℕ)
     change s ∈ ECDLP109.strings 5 (p, a, b, q.1.val, q.2.val, [])
     simp only [ECDLP109.strings, dif_pos hp, Set.mem_setOf_eq]
     refine ⟨hDisc, P, ?_, List.nil_prefix, ?_, ?_, hCond.2.2.1, ?_⟩
-    · rfl
+    · simp [s, B, xy, boxBound]
     · intro i
       refine ⟨(hCond.1 i).1, ?_⟩
       have hx := (hCond.1 i).2
       rw [hCoord] at hx
-      simpa [B, boxBound] using hx
+      simpa [B, boxBound, xy] using hx
     · intro k hk
       obtain ⟨hS, hx⟩ := hCond.2.1 k hk
       refine ⟨hS, ?_⟩
       rw [hCoord, hCoord] at hx
-      exact hx
-    · change xy ((List.ofFn P).sum) =
-        ((q.1.val : ZMod p), (q.2.val : ZMod p))
-      calc
-        xy ((List.ofFn P).sum) =
-            ECDLP.L30.coord ((shortCurve p a b).toAffine) ((List.ofFn P).sum) :=
-          (hCoord _).symm
-        _ = (q.1, q.2) := hCond.2.2.2
-        _ = ((q.1.val : ZMod p), (q.2.val : ZMod p)) := by simp
+      simpa [xy] using hx
+    · have hTargetCoord :
+          xy ((List.ofFn P).sum) =
+            ((q.1.val : ZMod p), (q.2.val : ZMod p)) := by
+        calc
+          xy ((List.ofFn P).sum) =
+              ECDLP.L30.coord ((shortCurve p a b).toAffine) ((List.ofFn P).sum) :=
+            (hCoord _).symm
+          _ = (q.1, q.2) := hCond.2.2.2
+          _ = ((q.1.val : ZMod p), (q.2.val : ZMod p)) := by simp
+      simpa [xy] using hTargetCoord
   have hNew : (ECDLP109.strings 5 inst).Nonempty := ⟨s, hs⟩
   have hCountNe : ECDLP109.count 5 inst ≠ 0 := by
     intro hZero
