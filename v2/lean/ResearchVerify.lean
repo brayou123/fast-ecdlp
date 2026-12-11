@@ -90,6 +90,7 @@ import ECDLPv2.L146_SecpCMKernelBarrier
 #print axioms ECDLPv2.L153.findIndexNat_get
 #print axioms ECDLPv2.L153.getSome
 #print axioms ECDLPv2.L153.getSome_eq_of_eq_some
+#print axioms ECDLPv2.L153.getSome_property
 #print axioms ECDLPv2.L153.findIndexNat_rank_lt
 #print axioms ECDLPv2.L153.denseSlot
 #print axioms ECDLPv2.L153.denseSlot_value

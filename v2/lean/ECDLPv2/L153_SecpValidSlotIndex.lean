@@ -194,28 +194,50 @@ theorem getSome_eq_of_eq_some {α : Type} {o : Option α} {x : α}
   cases h
   rfl
 
+/-- Eliminate an option with a successful `isSome` certificate while keeping
+    the option as an explicit variable.  This avoids splitting a non-variable
+    expression whose dependent proof would have to be generalized. -/
+theorem getSome_property {α : Type} (o : Option α)
+    (hsome : o.isSome = true) (P : α → Prop)
+    (hP : ∀ x, o = some x → P x) :
+    P (getSome o hsome) := by
+  cases o with
+  | none =>
+      simp at hsome
+  | some x =>
+      exact hP x rfl
+
 /-- The extracted rank is in range whenever the option is known to be some. -/
 theorem findIndexNat_getSome_rank_lt (xs : List Nat) (value : Nat)
     (hsome : (findIndexNat xs value).isSome = true) :
     getSome (findIndexNat xs value) hsome < xs.length := by
-  cases hfind : findIndexNat xs value with
-  | none =>
-      simp [hfind] at hsome
-  | some n =>
-      have hn : n < xs.length := findIndexNat_rank_lt xs value n hfind
-      simpa [hfind, getSome] using hn
+  exact getSome_property (findIndexNat xs value) hsome
+    (fun n => n < xs.length)
+    (by
+      intro n hfind
+      exact findIndexNat_rank_lt xs value n hfind)
 
 /-- The extracted rank indexes exactly the searched value. -/
 theorem findIndexNat_getSome_value (xs : List Nat) (value : Nat)
     (hsome : (findIndexNat xs value).isSome = true) :
     xs.get ⟨getSome (findIndexNat xs value) hsome,
       findIndexNat_getSome_rank_lt xs value hsome⟩ = value := by
-  cases hfind : findIndexNat xs value with
-  | none =>
-      simp [hfind] at hsome
-  | some n =>
-      have hget := findIndexNat_get_of_eq_some xs value n hfind
-      simpa [hfind, getSome] using hget
+  have hgetAll :
+      ∀ hn : getSome (findIndexNat xs value) hsome < xs.length,
+        xs.get ⟨getSome (findIndexNat xs value) hsome, hn⟩ = value :=
+    getSome_property (findIndexNat xs value) hsome
+      (fun n => ∀ hn : n < xs.length, xs.get ⟨n, hn⟩ = value)
+      (by
+        intro n hfind hn
+        have hget := findIndexNat_get_of_eq_some xs value n hfind
+        have hfin :
+            (⟨n, findIndexNat_rank_lt xs value n hfind⟩ : Fin xs.length) =
+              ⟨n, hn⟩ := by
+          apply Fin.ext
+          rfl
+        rw [hfin] at hget
+        exact hget)
+  exact hgetAll (findIndexNat_getSome_rank_lt xs value hsome)
 
 /-- Recover a rectangular slot from the natural value at dense position `j`.
     Membership in the mapped list supplies its bound by `2 * B`; only this
