@@ -56,7 +56,11 @@ theorem slotX_lt (B : Nat) (i : Fin (2 * B)) : slotX B i < B := by
 theorem slotX_factorCode (p B x y : Nat) (hx : x < B) :
     slotX B (ECDLPv2.L150.factorCode p B x y hx) = x := by
   unfold slotX ECDLPv2.L150.factorCode
-  by_cases hs : (p - 1) / 2 < y <;> simp [hs]
+  by_cases hs : (p - 1) / 2 < y
+  · simp [hs]
+    rw [Nat.div_eq_iff (by decide : 0 < 2)]
+    constructor <;> omega
+  · simp [hs]
 
 /-- The natural-number x/sign constructor from L150 is inverted by
     `slotSign`. -/
