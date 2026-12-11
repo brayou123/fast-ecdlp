@@ -21,6 +21,7 @@ on:
       - "v2/lean/ECDLPv2/L148_SemaevOracleFoundations.lean"
       - "v2/lean/ECDLPv2/L150_CodedFactorBaseOracle.lean"
       - "v2/lean/ECDLPv2/L151_SecpFactorBaseRoot.lean"
+      - "v2/lean/ECDLPv2/L152_SecpFactorSlotDecoder.lean"
       - "lean/ECDLP/L30_Chain.lean"
       - "lean/ECDLP/L35_Challenge.lean"
       - "v2/lean/ECDLPv2/L109_CountChallenge.lean"
@@ -48,6 +49,7 @@ on:
       - "v2/lean/ECDLPv2/L148_SemaevOracleFoundations.lean"
       - "v2/lean/ECDLPv2/L150_CodedFactorBaseOracle.lean"
       - "v2/lean/ECDLPv2/L151_SecpFactorBaseRoot.lean"
+      - "v2/lean/ECDLPv2/L152_SecpFactorSlotDecoder.lean"
       - "lean/ECDLP/L30_Chain.lean"
       - "lean/ECDLP/L35_Challenge.lean"
       - "v2/lean/ECDLPv2/L109_CountChallenge.lean"
@@ -109,7 +111,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          lake build ECDLPv2.L134_CountOracleCore ECDLPv2.L135_RamanujanPointwise ECDLPv2.L136_RamanujanHeatDescent ECDLPv2.L137_MultiPointFayDescent ECDLPv2.L138_SecpCMFrobenius ECDLPv2.L139_SecpCMPolylogResidue ECDLPv2.L140_SecpPolylogNetScalarLaw ECDLPv2.L141_SecpFrobeniusOddIsogeny ECDLPv2.L142_SecpCMZeroLattice ECDLPv2.L143_SecpCMKernelShiftRecurrence ECDLPv2.L144_SecpCMBalancedRecurrence ECDLPv2.L145_SecpCMNormContraction ECDLPv2.L146_SecpCMKernelBarrier ECDLPv2.L147_SemaevPrefixCountBridge ECDLPv2.L148_SemaevOracleFoundations ECDLPv2.L150_CodedFactorBaseOracle ECDLPv2.L151_SecpFactorBaseRoot
+          lake build ECDLPv2.L134_CountOracleCore ECDLPv2.L135_RamanujanPointwise ECDLPv2.L136_RamanujanHeatDescent ECDLPv2.L137_MultiPointFayDescent ECDLPv2.L138_SecpCMFrobenius ECDLPv2.L139_SecpCMPolylogResidue ECDLPv2.L140_SecpPolylogNetScalarLaw ECDLPv2.L141_SecpFrobeniusOddIsogeny ECDLPv2.L142_SecpCMZeroLattice ECDLPv2.L143_SecpCMKernelShiftRecurrence ECDLPv2.L144_SecpCMBalancedRecurrence ECDLPv2.L145_SecpCMNormContraction ECDLPv2.L146_SecpCMKernelBarrier ECDLPv2.L147_SemaevPrefixCountBridge ECDLPv2.L148_SemaevOracleFoundations ECDLPv2.L150_CodedFactorBaseOracle ECDLPv2.L151_SecpFactorBaseRoot ECDLPv2.L152_SecpFactorSlotDecoder
           lake env lean ResearchVerify.lean | tee "$RUNNER_TEMP/research-axioms.log"
           if grep -E "sorryAx|Lean\.ofReduceBool" "$RUNNER_TEMP/research-axioms.log"; then
             echo "Unexpected non-standard axiom in a research theorem." >&2
