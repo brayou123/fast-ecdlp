@@ -1,64 +1,64 @@
 import ECDLPv2.L153_SecpValidSlotIndex
 
 /-!
-# L154-A: materialize dense factor labels as actual affine factor-base points.
+# L154: executable materialization of dense factor-base coordinate records.
 
-L153 supplies a constructive dense index for the valid signed slots.  This
-module turns each such slot into a genuine nonzero point on the exact short
-curve used by L148.  The decoder reuses L151's deterministic square-root
-routine; nonsingularity is used only to build the erased proof field of the
-Mathlib affine point.  No finite enumeration or classical choice is used.
+L153 enumerates the valid signed slots in a deterministic dense order.  This
+module turns each dense position into explicit field coordinates, an exact
+modular curve-equation certificate, the factor-base x-bound, and the encoded
+high-y sign bit.
 
-This is the forward materialization layer.  The reverse point-to-dense-label
-encoder and its two-sided equivalence are separate follow-up obligations.
+Important representation boundary: this executable object is deliberately
+not `L148.FactorPoint`.  That older subtype uses Mathlib's `Affine.Point`,
+whose `Nonsingular` proof interface in Mathlib 4.35 depends on noncomputable
+partial-derivative polynomial definitions.  The computational decoder must
+not inherit that classical dependency.  A conversion to Mathlib's point type,
+if needed by a proof-only bridge, belongs in a separate noncomputable layer.
 -/
 
 namespace ECDLPv2.L154
 
-open WeierstrassCurve WeierstrassCurve.Affine
-
 variable {p : Nat} [Fact p.Prime]
 
-/-- Match L148's canonical ZMod ring structure without pulling in Field-only
-    proof dependencies merely to form an affine point. -/
+/-- Use ZMod's canonical commutative-ring parent. -/
 local instance instL154ZModCommRing : CommRing (ZMod p) :=
   ZMod.commRing p
 
-/-- The exact factor-point subtype used by L148's five-factor decomposition. -/
-abbrev FactorPoint (a b : Nat) :=
-  ECDLPv2.L148.FactorPoint (p := p) a b
+/-- Executable affine-coordinate data for one factor-base point.
 
-/-- Decode one rectangular signed slot directly into a real affine factor-base
-point.  The root is computed by L151.  The subtype proof records both that
-this is not the point at infinity and that its x-coordinate lies in L148's
-factor-base box.  `hB` identifies the slot-box width with the exact L109 bound.
+`curveSquare` is the exact natural modular certificate for
+`y^2 = x^3 + a*x + b`; `xBound` records membership in L148's box; and
+`signCert` records the L109 high-y convention.  This representation has no
+Mathlib nonsingularity proof field and requires no classical point choice.
+-/
+structure FactorPointData (a b : Nat) where
+  x : ZMod p
+  y : ZMod p
+  xBound : x.val < ECDLPv2.L148.boxBound p
+  curveSquare :
+    y.val ^ 2 % p = (ECDLPv2.L152.curveRhs p a b x).val
+  sign : Bool
+  signCert : ECDLPv2.L151.highYBit p y = sign
+
+/-- The executable factor-point record used by this module.  It is intentionally
+separate from the proof-oriented `ECDLPv2.L148.FactorPoint` subtype. -/
+abbrev FactorPoint (a b : Nat) :=
+  FactorPointData (p := p) a b
+
+/-- Decode one rectangular signed slot into certified factor-base coordinates.
+Invalid slots return `none`; successful slots carry the root, box, and sign
+certificates directly.  `hB` identifies the slot width with L148's bound.
 -/
 def slotToFactorPoint (a b B : Nat)
-    (hDelta : (ECDLPv2.L148.shortCurve p a b).Δ ≠ 0)
     (hB : B = ECDLPv2.L148.boxBound p)
     (i : Fin (2 * B)) : Option (FactorPoint (p := p) a b) := by
   let x : ZMod p := (ECDLPv2.L152.slotX B i : ZMod p)
   let z : ZMod p := ECDLPv2.L152.curveRhs p a b x
   exact (ECDLPv2.L151.decodeRoot p z (ECDLPv2.L152.slotSign B i)).map
-    (fun (r : {y : ZMod p // y.val ^ 2 % p = z.val ∧
+    (fun (r : {y : ZMod p //
+      y.val ^ 2 % p = z.val ∧
       ECDLPv2.L151.highYBit p y = ECDLPv2.L152.slotSign B i}) =>
-      let hcurve : r.val ^ 2 = ECDLPv2.L152.curveRhs p a b x := by
-        have hr := (ECDLPv2.L151.square_mod_iff p r.val z).1 r.property.1
-        simpa [z] using hr
-      -- Use the generic CommRing-level criterion on the exact L148 model.
-      -- No Field-specific coordinate or discriminant adapter is needed here.
-      let W : WeierstrassCurve (ZMod p) :=
-        ECDLPv2.L148.shortCurve p a b
-      have hWDeltaNe : W.Δ ≠ 0 := by
-        simpa [W] using hDelta
-      have hEq : W.toAffine.Equation x r.val := by
-        rw [W.toAffine.equation_iff]
-        simpa [W, ECDLPv2.L148.shortCurve,
-          ECDLPv2.L152.curveRhs] using hcurve
-      let hN : W.toAffine.Nonsingular x r.val :=
-        (W.toAffine.equation_iff_nonsingular_of_Δ_ne_zero hWDeltaNe).1 hEq
-      let P : (ECDLPv2.L148.shortCurve p a b).toAffine.Point :=
-        Point.some x r.val hN
+      let y : ZMod p := r.val
       have hxval : x.val < B := by
         dsimp [x]
         rw [ZMod.val_natCast]
@@ -66,48 +66,49 @@ def slotToFactorPoint (a b B : Nat)
           (ECDLPv2.L152.slotX_lt B i)
       have hxbox : x.val < ECDLPv2.L148.boxBound p := by
         simpa [hB] using hxval
-      (⟨P, ⟨Point.some_ne_zero hN, by
-        simpa [P, ECDLPv2.L148.affineX] using hxbox⟩⟩ :
-        FactorPoint (p := p) a b))
+      have hcurve :
+          y.val ^ 2 % p = (ECDLPv2.L152.curveRhs p a b x).val := by
+        simpa [y, z] using r.property.1
+      ⟨x, y, hxbox, hcurve, ECDLPv2.L152.slotSign B i,
+        r.property.2⟩)
 
-/-- Slot decoding and point materialization accept exactly the same slots.
-This is the key interface that lets L153's dense labels drive actual points. -/
+/-- Coordinate materialization and L152 slot decoding accept exactly the same
+slots. -/
 theorem slotToFactorPoint_isSome (a b B : Nat)
-    (hDelta : (ECDLPv2.L148.shortCurve p a b).Δ ≠ 0)
     (hB : B = ECDLPv2.L148.boxBound p)
     (i : Fin (2 * B)) :
-    (slotToFactorPoint a b B hDelta hB i).isSome =
+    (slotToFactorPoint a b B hB i).isSome =
       (ECDLPv2.L152.decodeSlot p a b B i).isSome := by
   simp only [slotToFactorPoint, ECDLPv2.L152.decodeSlot,
     Option.isSome_map]
 
-/-- Materialize a dense L153 label as an actual nonzero affine factor-base
-point.  The only extraction is from an `Option` already certified successful
-by `denseSlot_valid`; it does not enumerate the ambient curve. -/
+/-- Materialize a dense L153 index as executable factor-point coordinate data.
+The successful option extraction is justified by `denseSlot_valid`; no
+finite enumeration of Mathlib affine points is involved. -/
 def denseFactorPoint (a b B : Nat)
-    (hDelta : (ECDLPv2.L148.shortCurve p a b).Δ ≠ 0)
     (hB : B = ECDLPv2.L148.boxBound p)
     (j : Fin (ECDLPv2.L153.validSlotValues p a b B).length) :
     FactorPoint (p := p) a b := by
   let i := ECDLPv2.L153.denseSlot p a b B j
   have hvalid :
-      (slotToFactorPoint a b B hDelta hB i).isSome = true := by
-    rw [slotToFactorPoint_isSome a b B hDelta hB i]
+      (slotToFactorPoint a b B hB i).isSome = true := by
+    rw [slotToFactorPoint_isSome a b B hB i]
     exact ECDLPv2.L153.denseSlot_valid p a b B j
   exact ECDLPv2.L153.getSome
-    (slotToFactorPoint a b B hDelta hB i) hvalid
+    (slotToFactorPoint a b B hB i) hvalid
 
-/-- Every materialized dense label is a nonzero point in the factor base.
-This theorem exposes the subtype certificate without reopening the decoder. -/
+/-- Every dense coordinate record carries the factor-base bound, curve-square
+certificate, and exact L109 sign certificate. -/
 theorem denseFactorPoint_mem (a b B : Nat)
-    (hDelta : (ECDLPv2.L148.shortCurve p a b).Δ ≠ 0)
     (hB : B = ECDLPv2.L148.boxBound p)
     (j : Fin (ECDLPv2.L153.validSlotValues p a b B).length) :
-    (denseFactorPoint a b B hDelta hB j).val ≠ 0 ∧
-      (ECDLPv2.L148.affineX (ECDLPv2.L148.shortCurve p a b)
-        (denseFactorPoint a b B hDelta hB j).val).val <
-          ECDLPv2.L148.boxBound p :=
-  (denseFactorPoint a b B hDelta hB j).property
+    let q := denseFactorPoint a b B hB j
+    q.x.val < ECDLPv2.L148.boxBound p ∧
+      q.y.val ^ 2 % p = (ECDLPv2.L152.curveRhs p a b q.x).val ∧
+      ECDLPv2.L151.highYBit p q.y = q.sign := by
+  exact ⟨(denseFactorPoint a b B hB j).xBound,
+    (denseFactorPoint a b B hB j).curveSquare,
+    (denseFactorPoint a b B hB j).signCert⟩
 
 end ECDLPv2.L154
 
