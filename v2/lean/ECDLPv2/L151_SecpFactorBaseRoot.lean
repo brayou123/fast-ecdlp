@@ -15,11 +15,11 @@ the affine-point table, the five-block parser, or the L119 oracle bridge.
 namespace ECDLPv2.L151
 
 /-- The deterministic square-root candidate for primes congruent to `3 mod 4`. -/
-def rootCandidate (p : Nat) [Fact p.Prime] (z : ZMod p) : ZMod p :=
+def rootCandidate (p : Nat) [CommRing (ZMod p)] (z : ZMod p) : ZMod p :=
   z ^ ((p + 1) / 4)
 
 /-- If `z` is a square, the exponent `(p+1)/4` produces a square root. -/
-theorem rootCandidate_sq_of_square (p : Nat) [Fact p.Prime]
+theorem rootCandidate_sq_of_square (p : Nat) [CommRing (ZMod p)] [Fact p.Prime]
     (hp4 : p % 4 = 3) {z y : ZMod p} (hy : y ^ 2 = z) :
     (rootCandidate p z) ^ 2 = z := by
   by_cases hy0 : y = 0
@@ -78,7 +78,7 @@ theorem selectRoot_sq {p : Nat} {r z : ZMod p} {sign : Bool}
 
 /-- If `y` is a root with the requested L109 sign, the selector recovers `y`.
     This includes the special root `y = 0`, whose only canonical sign is `false`. -/
-theorem selectRoot_eq_of_square_root (p : Nat) [Fact p.Prime]
+theorem selectRoot_eq_of_square_root (p : Nat) [CommRing (ZMod p)] [Fact p.Prime]
     (hp4 : p % 4 = 3) {z y : ZMod p} (sign : Bool)
     (hy2 : y ^ 2 = z) (hbit : highYBit p y = sign) :
     selectRoot p (rootCandidate p z) sign = y := by
@@ -114,7 +114,7 @@ theorem selectRoot_eq_of_square_root (p : Nat) [Fact p.Prime]
 /-- A root decoder whose successful result carries machine-checkable equation
     and sign evidence.  The `none` branch rejects nonresidues and impossible
     sign encodings (notably `sign = true` when the only root is zero). -/
-def decodeRoot (p : Nat) [Fact p.Prime] (z : ZMod p) (sign : Bool) :
+def decodeRoot (p : Nat) [CommRing (ZMod p)] (z : ZMod p) (sign : Bool) :
     Option {y : ZMod p // y ^ 2 = z ∧ highYBit p y = sign} :=
   let r := rootCandidate p z
   if hr : r ^ 2 = z then
@@ -128,7 +128,7 @@ def decodeRoot (p : Nat) [Fact p.Prime] (z : ZMod p) (sign : Bool) :
 
 /-- Completeness: for `p = 3 mod 4`, every actual square root with its L109
     sign bit is recovered exactly by `decodeRoot`. -/
-theorem decodeRoot_complete (p : Nat) [Fact p.Prime]
+theorem decodeRoot_complete (p : Nat) [CommRing (ZMod p)] [Fact p.Prime]
     (hp4 : p % 4 = 3) {z y : ZMod p} (sign : Bool)
     (hy2 : y ^ 2 = z) (hbit : highYBit p y = sign) :
     decodeRoot p z sign = some ⟨y, hy2, hbit⟩ := by
