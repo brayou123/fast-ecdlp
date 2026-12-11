@@ -23,7 +23,9 @@ of `P` is, for each `i`, the `Nat.size B` bits of `x(P_i)` (big-endian) then the
 only strings beginning with the prefix are kept. -/
 def strings (m : ℕ) : Inst → Set (List Bool)
   | (p, a, b, xR, yR, π) =>
-    if hp : p.Prime then haveI := Fact.mk hp
+    if hp : p.Prime then
+      letI : Fact p.Prime := Fact.mk hp
+      letI : CommRing (ZMod p) := (inferInstance : Field (ZMod p)).toCommRing
       let W : WeierstrassCurve (ZMod p) := ⟨0, 0, 0, a, b⟩
       let B := sInf {B | p ≤ B ^ m}
       let xy : W.toAffine.Point → ZMod p × ZMod p := fun P => match P with | .zero => (0, 0) | .some x y _ => (x, y)

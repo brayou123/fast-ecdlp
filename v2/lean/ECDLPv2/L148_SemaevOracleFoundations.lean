@@ -93,7 +93,7 @@ theorem count_positive_to_Dec (a b : ℕ)
       obtain ⟨hne, hx⟩ := hPoints i
       refine ⟨hne, ?_⟩
       rw [hCoord]
-      exact hx
+      simpa [xy] using hx
     have hGeneric' : ∀ k : Fin 5, 0 < k.val →
         ((List.ofFn P).take k).sum ≠ 0 ∧
         (ECDLP.L30.coord ((shortCurve p a b).toAffine)
@@ -103,12 +103,12 @@ theorem count_positive_to_Dec (a b : ℕ)
       obtain ⟨hS, hx⟩ := hGeneric k hk
       refine ⟨hS, ?_⟩
       rw [hCoord, hCoord]
-      exact hx
+      simpa [xy] using hx
     have hTarget' :
         ECDLP.L30.coord ((shortCurve p a b).toAffine) ((List.ofFn P).sum) =
           (q.1, q.2) := by
       rw [hCoord]
-      simpa [q] using hTarget
+      simpa [q, xy] using hTarget
     have hData := (ECDLP.L46.cond_iff
         ((shortCurve p a b).toAffine) (boxBound p) q.1 q.2 P).1
       ⟨hPoints', hGeneric', hSum, hTarget'⟩
@@ -155,18 +155,20 @@ theorem dec_witness_to_count_positive (a b : ℕ)
     change s ∈ ECDLP109.strings 5 (p, a, b, q.1.val, q.2.val, [])
     simp only [ECDLP109.strings, dif_pos hp, Set.mem_setOf_eq]
     refine ⟨hDisc, P, ?_, List.nil_prefix, ?_, ?_, hCond.2.2.1, ?_⟩
-    · simp [s, B, boxBound, xy]
+    · rfl
     · intro i
       refine ⟨(hCond.1 i).1, ?_⟩
       have hx := (hCond.1 i).2
       rw [hCoord] at hx
-      exact hx
+      simpa [xy] using hx
     · intro k hk
       obtain ⟨hS, hx⟩ := hCond.2.1 k hk
       refine ⟨hS, ?_⟩
       rw [hCoord, hCoord] at hx
-      exact hx
-    · calc
+      simpa [xy] using hx
+    · change xy ((List.ofFn P).sum) =
+        ((q.1.val : ZMod p), (q.2.val : ZMod p))
+      calc
         xy ((List.ofFn P).sum) =
             ECDLP.L30.coord ((shortCurve p a b).toAffine) ((List.ofFn P).sum) :=
           (hCoord _).symm
