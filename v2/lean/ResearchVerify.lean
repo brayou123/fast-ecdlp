@@ -79,6 +79,9 @@ import ECDLPv2.L146_SecpCMKernelBarrier
 #print axioms ECDLPv2.L153.validSlots
 #print axioms ECDLPv2.L153.mem_validSlots
 #print axioms ECDLPv2.L153.validSlots_nodup
+#print axioms ECDLPv2.L153.validSlotValues
+#print axioms ECDLPv2.L153.mem_validSlotValues
+#print axioms ECDLPv2.L153.validSlotValues_nodup
 #print axioms ECDLPv2.L153.denseIndex
 #print axioms ECDLPv2.L153.denseSlot
 #print axioms ECDLPv2.L153.denseSlot_valid
