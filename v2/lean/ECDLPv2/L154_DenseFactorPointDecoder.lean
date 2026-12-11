@@ -40,7 +40,8 @@ def slotToFactorPoint (a b B : Nat)
   let x : ZMod p := (ECDLPv2.L152.slotX B i : ZMod p)
   let z : ZMod p := ECDLPv2.L152.curveRhs p a b x
   exact (ECDLPv2.L151.decodeRoot p z (ECDLPv2.L152.slotSign B i)).map
-    (fun r =>
+    (fun (r : {y : ZMod p // y.val ^ 2 % p = z.val ∧
+      ECDLPv2.L151.highYBit p y = ECDLPv2.L152.slotSign B i}) =>
       let hcurve : r.val ^ 2 = ECDLPv2.L152.curveRhs p a b x := by
         have hr := (ECDLPv2.L151.square_mod_iff p r.val z).1 r.property.1
         simpa [z] using hr
@@ -70,7 +71,8 @@ theorem slotToFactorPoint_isSome (a b B : Nat)
     (i : Fin (2 * B)) :
     (slotToFactorPoint a b B hchar hdisc hB i).isSome =
       (ECDLPv2.L152.decodeSlot p a b B i).isSome := by
-  simp [slotToFactorPoint, ECDLPv2.L152.decodeSlot]
+  simp only [slotToFactorPoint, ECDLPv2.L152.decodeSlot,
+    Option.isSome_map]
 
 /-- Materialize a dense L153 label as an actual nonzero affine factor-base
 point.  The only extraction is from an `Option` already certified successful
