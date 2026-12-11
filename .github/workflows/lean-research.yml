@@ -113,13 +113,17 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          lake build ECDLPv2.L134_CountOracleCore ECDLPv2.L135_RamanujanPointwise ECDLPv2.L136_RamanujanHeatDescent ECDLPv2.L137_MultiPointFayDescent ECDLPv2.L138_SecpCMFrobenius ECDLPv2.L139_SecpCMPolylogResidue ECDLPv2.L140_SecpPolylogNetScalarLaw ECDLPv2.L141_SecpFrobeniusOddIsogeny ECDLPv2.L142_SecpCMZeroLattice ECDLPv2.L143_SecpCMKernelShiftRecurrence ECDLPv2.L144_SecpCMBalancedRecurrence ECDLPv2.L145_SecpCMNormContraction ECDLPv2.L146_SecpCMKernelBarrier ECDLPv2.L147_SemaevPrefixCountBridge ECDLPv2.L148_SemaevOracleFoundations ECDLPv2.L150_CodedFactorBaseOracle ECDLPv2.L151_SecpFactorBaseRoot ECDLPv2.L152_SecpFactorSlotDecoder ECDLPv2.L153_SecpValidSlotIndex
+          lake build ECDLPv2.L134_CountOracleCore ECDLPv2.L135_RamanujanPointwise ECDLPv2.L136_RamanujanHeatDescent ECDLPv2.L137_MultiPointFayDescent ECDLPv2.L138_SecpCMFrobenius ECDLPv2.L139_SecpCMPolylogResidue ECDLPv2.L140_SecpPolylogNetScalarLaw ECDLPv2.L141_SecpFrobeniusOddIsogeny ECDLPv2.L142_SecpCMZeroLattice ECDLPv2.L143_SecpCMKernelShiftRecurrence ECDLPv2.L144_SecpCMBalancedRecurrence ECDLPv2.L145_SecpCMNormContraction ECDLPv2.L146_SecpCMKernelBarrier ECDLPv2.L147_SemaevPrefixCountBridge ECDLPv2.L148_SemaevOracleFoundations ECDLPv2.L150_CodedFactorBaseOracle ECDLPv2.L151_SecpFactorBaseRoot ECDLPv2.L152_SecpFactorSlotDecoder ECDLPv2.L153_SecpValidSlotIndex ECDLPv2.L154_DenseFactorPointDecoder
           lake env lean ResearchVerify.lean | tee "$RUNNER_TEMP/research-axioms.log"
           if grep -E "sorryAx|Lean\.ofReduceBool" "$RUNNER_TEMP/research-axioms.log"; then
             echo "Unexpected non-standard axiom in a research theorem." >&2
             exit 1
           fi
-          if grep -E "'ECDLPv2\.L153\.(slotIsValid|validSlots|validSlotValues|mem_validSlots|mem_validSlotValues|validSlots_nodup|validSlotValues_nodup|findIndexCert|findIndexCert_isSome_of_mem|findIndexCert_get|getSome|getSome_eq_of_eq_some|denseIndex|denseSlot|denseSlot_value|denseSlot_valid|denseIndex_denseSlot|denseSlot_denseIndex)' depends on axioms:.*Classical\.choice" "$RUNNER_TEMP/research-axioms.log"; then
+          if grep -E "'ECDLPv2\.L153\.(slotIsValid|validSlots|validSlotValues|mem_validSlots|mem_validSlotValues|validSlots_nodup|validSlotValues_nodup|findIndexCert|findIndexCert_isSome_of_mem|findIndexCert_get|getSome|getSome_eq_of_eq_some|denseIndex|denseSlot|denseSlot_value|denseSlot_valid|denseIndex_denseSlot|denseSlot_denseIndex)'' depends on axioms:.*Classical\.choice" "$RUNNER_TEMP/research-axioms.log"; then
             echo "Unexpected Classical.choice in the executable L153 certified-index path." >&2
+            exit 1
+          fi
+          if grep -E "'ECDLPv2\.L154\.(slotToFactorPoint|slotToFactorPoint_isSome|denseFactorPoint|denseFactorPoint_mem)' depends on axioms:.*Classical\.choice" "$RUNNER_TEMP/research-axioms.log"; then
+            echo "Unexpected Classical.choice in the L154 dense factor-point path." >&2
             exit 1
           fi
