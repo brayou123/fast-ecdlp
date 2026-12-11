@@ -33,16 +33,20 @@ open WeierstrassCurve WeierstrassCurve.Affine
 
 variable {p : ℕ} [Fact p.Prime]
 
-/-- The short Weierstrass model used by L109 for natural coefficients. -/
-def shortCurve (p a b : ℕ) [Fact p.Prime] : WeierstrassCurve (ZMod p) :=
+/-- Use exactly the field parent CommRing selected inside L109.strings. -/
+local instance instL148FieldCommRing : CommRing (ZMod p) :=
+  (ZMod.instField p).toCommRing
+
+/-- Transparent alias of the literal short curve used by L109. -/
+abbrev shortCurve (a b : ℕ) : WeierstrassCurve (ZMod p) :=
   ⟨0, 0, 0, (a : ZMod p), (b : ZMod p)⟩
 
 /-- The least box bound in the five-summand L109 encoding. -/
 noncomputable def boxBound (p : ℕ) : ℕ := sInf {B : ℕ | p ≤ B ^ 5}
 
 /-- L109 input for a nonzero target, using its canonical coordinate residues. -/
-def targetInst (a b : ℕ) (R : (shortCurve p a b).toAffine.Point) : ECDLP109.Inst :=
-  let q := ECDLP.L30.coord (shortCurve p a b).toAffine R
+def targetInst (a b : ℕ) (R : (shortCurve a b).toAffine.Point) : ECDLP109.Inst :=
+  let q := ECDLP.L30.coord (shortCurve a b).toAffine R
   (p, a, b, q.1.val, q.2.val, [])
 
 /-- L109 is definitionally the legacy L35 string language; retain this
@@ -54,10 +58,10 @@ theorem strings_eq_legacy (m : ℕ) (x : ECDLP109.Inst) :
 /-- A positive count is not merely a numerical fact: L147 produces a full
 bit string belonging to the actual L109 decomposition language. -/
 theorem count_positive_to_Dec (a b : ℕ)
-    (R : (shortCurve p a b).toAffine.Point) (hR : R ≠ 0)
+    (R : (shortCurve a b).toAffine.Point) (hR : R ≠ 0)
     (hCount : 0 < ECDLP109.count 5 (targetInst (p := p) a b R)) :
-    ∃ P : Fin 5 → (shortCurve p a b).toAffine.Point,
-      P ∈ ECDLP.L46.Dec (shortCurve p a b).toAffine
+    ∃ P : Fin 5 → (shortCurve a b).toAffine.Point,
+      P ∈ ECDLP.L46.Dec (shortCurve a b).toAffine
         (fun x : ZMod p => x.val < boxBound p) 4 R := by
   let x := targetInst (p := p) a b R
   have hStart : 0 < ECDLP109.count 5 (ECDLPv2.L147.withPrefix x []) := by
@@ -75,19 +79,19 @@ theorem count_positive_to_Dec (a b : ℕ)
   simp only [targetInst] at hs
   -- The file-local instance above makes the CommRing parameter of every
   -- affine point agree definitionally with the one selected by L109.
-  let xy : (shortCurve p a b).toAffine.Point → ZMod p × ZMod p := fun Q =>
+  let xy : (shortCurve a b).toAffine.Point → ZMod p × ZMod p := fun Q =>
     match Q with
     | .zero => (0, 0)
     | .some x y _ => (x, y)
-  have hCoord (Q : (shortCurve p a b).toAffine.Point) :
-      ECDLP.L30.coord ((shortCurve p a b).toAffine) Q = xy Q := by
+  have hCoord (Q : (shortCurve a b).toAffine.Point) :
+      ECDLP.L30.coord ((shortCurve a b).toAffine) Q = xy Q := by
     cases Q <;> rfl
-  let q := ECDLP.L30.coord ((shortCurve p a b).toAffine) R
+  let q := ECDLP.L30.coord ((shortCurve a b).toAffine) R
   simp only [ECDLP109.strings] at hs
   split_ifs at hs with hPrime
   · obtain ⟨_hDisc, P, _hCode, _hPrefix, hPoints, hGeneric, hSum, hTarget⟩ := hs
     have hPoints' : ∀ i, P i ≠ 0 ∧
-        (ECDLP.L30.coord ((shortCurve p a b).toAffine) (P i)).1.val < boxBound p := by
+        (ECDLP.L30.coord ((shortCurve a b).toAffine) (P i)).1.val < boxBound p := by
       intro i
       obtain ⟨hne, hx⟩ := hPoints i
       refine ⟨hne, ?_⟩
@@ -95,25 +99,25 @@ theorem count_positive_to_Dec (a b : ℕ)
       simpa [boxBound, xy] using hx
     have hGeneric' : ∀ k : Fin 5, 0 < k.val →
         ((List.ofFn P).take k).sum ≠ 0 ∧
-        (ECDLP.L30.coord ((shortCurve p a b).toAffine)
+        (ECDLP.L30.coord ((shortCurve a b).toAffine)
           (((List.ofFn P).take k).sum)).1 ≠
-          (ECDLP.L30.coord ((shortCurve p a b).toAffine) (P k)).1 := by
+          (ECDLP.L30.coord ((shortCurve a b).toAffine) (P k)).1 := by
       intro k hk
       obtain ⟨hS, hx⟩ := hGeneric k hk
       refine ⟨hS, ?_⟩
       rw [hCoord, hCoord]
       exact hx
     have hTarget' :
-        ECDLP.L30.coord ((shortCurve p a b).toAffine) ((List.ofFn P).sum) =
+        ECDLP.L30.coord ((shortCurve a b).toAffine) ((List.ofFn P).sum) =
           (q.1, q.2) := by
       rw [hCoord]
       simpa [q, xy] using hTarget
     have hData := (ECDLP.L46.cond_iff
-        ((shortCurve p a b).toAffine) (boxBound p) q.1 q.2 P).1
+        ((shortCurve a b).toAffine) (boxBound p) q.1 q.2 P).1
       ⟨hPoints', hGeneric', hSum, hTarget'⟩
     rcases hData with ⟨Q, hQ, hQcoord, hPDec⟩
     have hQR : Q = R :=
-      ECDLP.L46.coord_inj (W := (shortCurve p a b).toAffine)
+      ECDLP.L46.coord_inj (W := (shortCurve a b).toAffine)
         hQ hR (by simpa [q] using hQcoord)
     subst Q
     exact ⟨P, hPDec⟩
@@ -124,37 +128,39 @@ theorem count_positive_to_Dec (a b : ℕ)
 L109 string set, hence a positive count.  The discriminant hypothesis is
 essential: L109 deliberately assigns the empty language to singular models. -/
 theorem dec_witness_to_count_positive (a b : ℕ)
-    (R : (shortCurve p a b).toAffine.Point) (hR : R ≠ 0)
-    (hDisc : (shortCurve p a b).Δ ≠ 0)
-    (P : Fin 5 → (shortCurve p a b).toAffine.Point)
-    (hDec : P ∈ ECDLP.L46.Dec (shortCurve p a b).toAffine
+    (R : (shortCurve a b).toAffine.Point) (hR : R ≠ 0)
+    (hDisc : (shortCurve a b).Δ ≠ 0)
+    (P : Fin 5 → (shortCurve a b).toAffine.Point)
+    (hDec : P ∈ ECDLP.L46.Dec (shortCurve a b).toAffine
       (fun x : ZMod p => x.val < boxBound p) 4 R) :
     0 < ECDLP109.count 5 (targetInst (p := p) a b R) := by
   -- Keep the point carrier identical to shortCurve's carrier; do not synthesize
   -- a second affine carrier from the bare type `ZMod p`.
-  let xy : (shortCurve p a b).toAffine.Point → ZMod p × ZMod p := fun Q =>
+  let xy : (shortCurve a b).toAffine.Point → ZMod p × ZMod p := fun Q =>
     match Q with
     | .zero => (0, 0)
     | .some x y _ => (x, y)
-  have hCoord (Q : (shortCurve p a b).toAffine.Point) :
-      ECDLP.L30.coord ((shortCurve p a b).toAffine) Q = xy Q := by
+  have hCoord (Q : (shortCurve a b).toAffine.Point) :
+      ECDLP.L30.coord ((shortCurve a b).toAffine) Q = xy Q := by
     cases Q <;> rfl
-  let q := ECDLP.L30.coord ((shortCurve p a b).toAffine) R
+  let q := ECDLP.L30.coord ((shortCurve a b).toAffine) R
   let inst : ECDLP109.Inst := (p, a, b, q.1.val, q.2.val, [])
   have hCond := (ECDLP.L46.cond_iff
-      ((shortCurve p a b).toAffine) (boxBound p) q.1 q.2 P).2
+      ((shortCurve a b).toAffine) (boxBound p) q.1 q.2 P).2
     ⟨R, hR, rfl, hDec⟩
   let B := boxBound p
-  let s : List Bool := (List.ofFn fun i =>
-    (List.range (Nat.size B)).reverse.map
-      (fun j => (xy (P i)).1.val.testBit j) ++
-      [decide ((p - 1) / 2 < (xy (P i)).2.val)]).flatten
+  let s : List Bool :=
+    ECDLP109.encodeDecomposition ((shortCurve a b).toAffine) 5 (boxBound p) P
   have hs : s ∈ ECDLP109.strings 5 inst := by
     have hp : p.Prime := Fact.out
     change s ∈ ECDLP109.strings 5 (p, a, b, q.1.val, q.2.val, [])
     simp only [ECDLP109.strings, dif_pos hp, Set.mem_setOf_eq]
     refine ⟨hDisc, P, ?_, List.nil_prefix, ?_, ?_, hCond.2.2.1, ?_⟩
-    · rfl
+    · change ECDLP109.encodeDecomposition
+          ((shortCurve a b).toAffine) 5 (sInf {B | p ≤ B ^ 5}) P =
+        ECDLP109.encodeDecomposition
+          ((shortCurve a b).toAffine) 5 (boxBound p) P
+      simp [boxBound]
     · intro i
       refine ⟨(hCond.1 i).1, ?_⟩
       have hx := (hCond.1 i).2
@@ -164,9 +170,8 @@ theorem dec_witness_to_count_positive (a b : ℕ)
       obtain ⟨hS, hx⟩ := hCond.2.1 k hk
       refine ⟨hS, ?_⟩
       rw [hCoord, hCoord] at hx
-      simpa [xy, List.ofFn] using hx
-    · change ECDLP.L30.coord ((shortCurve p a b).toAffine) ((List.ofFn P).sum) =
-          ((q.1.val : ZMod p), (q.2.val : ZMod p))
+      simpa [xy] using hx
+    · rw [← hCoord]
       simpa using hCond.2.2.2
   have hNew : (ECDLP109.strings 5 inst).Nonempty := ⟨s, hs⟩
   have hCountNe : ECDLP109.count 5 inst ≠ 0 := by
@@ -182,8 +187,8 @@ theorem dec_witness_to_count_positive (a b : ℕ)
 /-- The admissible point set of the five-factor factor base.  It includes
 x=0, matching L109 exactly; no positivity filter is applied. -/
 abbrev FactorPoint (a b : ℕ) :=
-  {P : (shortCurve p a b).toAffine.Point //
-    P ≠ 0 ∧ (ECDLP.L43.xco (shortCurve p a b).toAffine P).val < boxBound p}
+  {P : (shortCurve a b).toAffine.Point //
+    P ≠ 0 ∧ (ECDLP.L43.xco (shortCurve a b).toAffine P).val < boxBound p}
 
 /-- The subtype is finite because the ambient affine curve is finite; the
 predicate's decision procedure is supplied classically. -/
@@ -201,34 +206,34 @@ noncomputable def factorPointEquiv (a b : ℕ) :
 /-- Point represented by a factor-base label. -/
 noncomputable def factorPointLabel (a b : ℕ)
     (i : Fin (Fintype.card (FactorPoint (p := p) a b))) :
-    (shortCurve p a b).toAffine.Point :=
+    (shortCurve a b).toAffine.Point :=
   ((factorPointEquiv (p := p) a b).symm i).val
 
 /-- Label of a point known to be in the factor base. -/
 noncomputable def factorPointIndex (a b : ℕ)
-    (P : (shortCurve p a b).toAffine.Point)
+    (P : (shortCurve a b).toAffine.Point)
     (hP : P ≠ 0 ∧
-      (ECDLP.L43.xco (shortCurve p a b).toAffine P).val < boxBound p) :
+      (ECDLP.L43.xco (shortCurve a b).toAffine P).val < boxBound p) :
     Fin (Fintype.card (FactorPoint (p := p) a b)) :=
   factorPointEquiv (p := p) a b ⟨P, hP⟩
 
 theorem factorPointLabel_index (a b : ℕ)
-    (P : (shortCurve p a b).toAffine.Point)
+    (P : (shortCurve a b).toAffine.Point)
     (hP : P ≠ 0 ∧
-      (ECDLP.L43.xco (shortCurve p a b).toAffine P).val < boxBound p) :
+      (ECDLP.L43.xco (shortCurve a b).toAffine P).val < boxBound p) :
     factorPointLabel (p := p) a b (factorPointIndex (p := p) a b P hP) = P := by
   simp [factorPointLabel, factorPointIndex]
 
 /-- Every `Dec` witness can be converted to the finite index tuple expected
 by L119, while preserving the represented group sum. -/
 theorem dec_to_factor_labels (a b : ℕ)
-    (R : (shortCurve p a b).toAffine.Point)
-    (P : Fin 5 → (shortCurve p a b).toAffine.Point)
-    (hDec : P ∈ ECDLP.L46.Dec (shortCurve p a b).toAffine
+    (R : (shortCurve a b).toAffine.Point)
+    (P : Fin 5 → (shortCurve a b).toAffine.Point)
+    (hDec : P ∈ ECDLP.L46.Dec (shortCurve a b).toAffine
       (fun x : ZMod p => x.val < boxBound p) 4 R) :
     ∃ t : Fin 5 → Fin (Fintype.card (FactorPoint (p := p) a b)),
       ∑ j, factorPointLabel (p := p) a b (t j) = R := by
-  have hmem := (ECDLP.L46.mem_Dec (W := (shortCurve p a b).toAffine)
+  have hmem := (ECDLP.L46.mem_Dec (W := (shortCurve a b).toAffine)
     (fun x : ZMod p => x.val < boxBound p) 4 R P).mp hDec
   let t : Fin 5 → Fin (Fintype.card (FactorPoint (p := p) a b)) :=
     fun i => factorPointIndex (p := p) a b (P i) (hmem.1 i)
@@ -243,18 +248,18 @@ theorem dec_to_factor_labels (a b : ℕ)
 /-- Classical witness choice packages the mathematical oracle answer.  It is
 not an executable decoder yet. -/
 noncomputable def chosenFactorTuple (a b : ℕ)
-    (R : (shortCurve p a b).toAffine.Point) (hR : R ≠ 0)
+    (R : (shortCurve a b).toAffine.Point) (hR : R ≠ 0)
     (hCount : 0 < ECDLP109.count 5 (targetInst (p := p) a b R)) :
     Fin 5 → Fin (Fintype.card (FactorPoint (p := p) a b)) := by
   classical
   let hDec := count_positive_to_Dec (p := p) a b R hR hCount
   let P := Classical.choose hDec
-  have hP : P ∈ ECDLP.L46.Dec (shortCurve p a b).toAffine
+  have hP : P ∈ ECDLP.L46.Dec (shortCurve a b).toAffine
       (fun x : ZMod p => x.val < boxBound p) 4 R := Classical.choose_spec hDec
   exact Classical.choose (dec_to_factor_labels (p := p) a b R P hP)
 
 theorem chosenFactorTuple_sound (a b : ℕ)
-    (R : (shortCurve p a b).toAffine.Point) (hR : R ≠ 0)
+    (R : (shortCurve a b).toAffine.Point) (hR : R ≠ 0)
     (hCount : 0 < ECDLP109.count 5 (targetInst (p := p) a b R)) :
     ∑ j, factorPointLabel (p := p) a b
       (chosenFactorTuple (p := p) a b R hR hCount j) = R := by
@@ -262,7 +267,7 @@ theorem chosenFactorTuple_sound (a b : ℕ)
   unfold chosenFactorTuple
   let hDec := count_positive_to_Dec (p := p) a b R hR hCount
   let P := Classical.choose hDec
-  have hP : P ∈ ECDLP.L46.Dec (shortCurve p a b).toAffine
+  have hP : P ∈ ECDLP.L46.Dec (shortCurve a b).toAffine
       (fun x : ZMod p => x.val < boxBound p) 4 R := Classical.choose_spec hDec
   exact Classical.choose_spec (dec_to_factor_labels (p := p) a b R P hP)
 
@@ -274,7 +279,7 @@ abbrev OracleValue (a b : ℕ) :=
 
 noncomputable def logicalOracle (a b : ℕ)
     (h : List (OracleValue (p := p) a b))
-    (R : (shortCurve p a b).toAffine.Point) : OracleValue (p := p) a b := by
+    (R : (shortCurve a b).toAffine.Point) : OracleValue (p := p) a b := by
   classical
   exact if hR : R ≠ 0 then
     if hCount : 0 < ECDLP109.count 5 (targetInst (p := p) a b R) then
@@ -284,7 +289,7 @@ noncomputable def logicalOracle (a b : ℕ)
 
 theorem logicalOracle_hOrc (a b : ℕ)
     (h : List (OracleValue (p := p) a b))
-    (R : (shortCurve p a b).toAffine.Point)
+    (R : (shortCurve a b).toAffine.Point)
     (t : Fin 5 → Fin (Fintype.card (FactorPoint (p := p) a b)))
     (hAnswer : logicalOracle (p := p) a b h R = some t) :
     ∑ j, factorPointLabel (p := p) a b (t j) = R := by
@@ -300,12 +305,12 @@ theorem logicalOracle_hOrc (a b : ℕ)
 targets with a generic factor-base decomposition.  This is the completeness
 bridge needed to turn the L49 coverage estimate into L116's `hcG`. -/
 theorem logicalOracle_accept_iff (a b : ℕ)
-    (hDisc : (shortCurve p a b).Δ ≠ 0)
+    (hDisc : (shortCurve a b).Δ ≠ 0)
     (h : List (OracleValue (p := p) a b))
-    (R : (shortCurve p a b).toAffine.Point) :
+    (R : (shortCurve a b).toAffine.Point) :
     (logicalOracle (p := p) a b h R).isSome = true ↔
-      R ≠ 0 ∧ ∃ P : Fin 5 → (shortCurve p a b).toAffine.Point,
-        P ∈ ECDLP.L46.Dec (shortCurve p a b).toAffine
+      R ≠ 0 ∧ ∃ P : Fin 5 → (shortCurve a b).toAffine.Point,
+        P ∈ ECDLP.L46.Dec (shortCurve a b).toAffine
           (fun x : ZMod p => x.val < boxBound p) 4 R := by
   by_cases hR : R ≠ 0
   · by_cases hCount : 0 < ECDLP109.count 5 (targetInst (p := p) a b R)
@@ -315,8 +320,8 @@ theorem logicalOracle_accept_iff (a b : ℕ)
         exact ⟨hR, hDec⟩
       · intro _
         simp [logicalOracle, hR, hCount]
-    · have hNoDec : ¬ ∃ P : Fin 5 → (shortCurve p a b).toAffine.Point,
-          P ∈ ECDLP.L46.Dec (shortCurve p a b).toAffine
+    · have hNoDec : ¬ ∃ P : Fin 5 → (shortCurve a b).toAffine.Point,
+          P ∈ ECDLP.L46.Dec (shortCurve a b).toAffine
             (fun x : ZMod p => x.val < boxBound p) 4 R := by
         rintro ⟨P, hP⟩
         exact hCount (dec_witness_to_count_positive (p := p) a b R hR hDisc P hP)
@@ -331,24 +336,24 @@ lower bound for the number of nonzero targets in `Dec`, the history-independent
 logical oracle has exactly the same accepted set for every history.  This
 isolates the remaining coverage arithmetic from the count/decoder bridge. -/
 theorem logicalOracle_hcG (a b : ℕ)
-    (hDisc : (shortCurve p a b).Δ ≠ 0) (c : ℝ)
-    (hCoverage : c * (Fintype.card (shortCurve p a b).toAffine.Point : ℝ) ≤
-      ((Finset.univ.filter (fun R : (shortCurve p a b).toAffine.Point =>
-        R ≠ 0 ∧ ∃ P : Fin 5 → (shortCurve p a b).toAffine.Point,
-          P ∈ ECDLP.L46.Dec (shortCurve p a b).toAffine
+    (hDisc : (shortCurve a b).Δ ≠ 0) (c : ℝ)
+    (hCoverage : c * (Fintype.card (shortCurve a b).toAffine.Point : ℝ) ≤
+      ((Finset.univ.filter (fun R : (shortCurve a b).toAffine.Point =>
+        R ≠ 0 ∧ ∃ P : Fin 5 → (shortCurve a b).toAffine.Point,
+          P ∈ ECDLP.L46.Dec (shortCurve a b).toAffine
             (fun x : ZMod p => x.val < boxBound p) 4 R)).card : ℝ)) :
     ∀ h : List (OracleValue (p := p) a b),
-      c * (Fintype.card (shortCurve p a b).toAffine.Point : ℝ) ≤
-        ((Finset.univ.filter (fun R : (shortCurve p a b).toAffine.Point =>
+      c * (Fintype.card (shortCurve a b).toAffine.Point : ℝ) ≤
+        ((Finset.univ.filter (fun R : (shortCurve a b).toAffine.Point =>
           (logicalOracle (p := p) a b h R).isSome = true)).card : ℝ) := by
   classical
   intro h
   have hSet :
-      Finset.univ.filter (fun R : (shortCurve p a b).toAffine.Point =>
+      Finset.univ.filter (fun R : (shortCurve a b).toAffine.Point =>
         (logicalOracle (p := p) a b h R).isSome = true) =
-      Finset.univ.filter (fun R : (shortCurve p a b).toAffine.Point =>
-        R ≠ 0 ∧ ∃ P : Fin 5 → (shortCurve p a b).toAffine.Point,
-          P ∈ ECDLP.L46.Dec (shortCurve p a b).toAffine
+      Finset.univ.filter (fun R : (shortCurve a b).toAffine.Point =>
+        R ≠ 0 ∧ ∃ P : Fin 5 → (shortCurve a b).toAffine.Point,
+          P ∈ ECDLP.L46.Dec (shortCurve a b).toAffine
             (fun x : ZMod p => x.val < boxBound p) 4 R) := by
     ext R
     simp only [Finset.mem_filter, Finset.mem_univ, true_and]

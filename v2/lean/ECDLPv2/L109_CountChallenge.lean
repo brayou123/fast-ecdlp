@@ -17,6 +17,20 @@ abbrev Inst := ℕ × ℕ × ℕ × ℕ × ℕ × List Bool
 def enc : Inst → List (Option Bool)
   | (p, a, b, x, y, π) => [p, a, b, x, y].flatMap (fun n => (encodeNat n).map some ++ [none]) ++ π.map some
 
+/-- The exact `(x, sign)` encoding used by `strings`, exposed so later bridge
+proofs can construct the same code without duplicating its implementation. -/
+abbrev encodeDecomposition {p : ℕ} [CommRing (ZMod p)]
+    (W : WeierstrassCurve.Affine (ZMod p)) (m B : ℕ)
+    (P : Fin m → W.Point) : List Bool :=
+  let xy : W.Point → ZMod p × ZMod p := fun Q =>
+    match Q with
+    | .zero => (0, 0)
+    | .some x y _ => (x, y)
+  (List.ofFn fun i =>
+    (List.range (Nat.size B)).reverse.map
+      (fun j => (xy (P i)).1.val.testBit j) ++
+      [decide ((p - 1) / 2 < (xy (P i)).2.val)]).flatten
+
 /-- The set of strings of generic decompositions `R = P₁ + … + P_m` on the elliptic curve (`p` prime,
 discriminant `≠ 0`; empty otherwise): affine points with `x(P_i) < B`, `B` the least with `p ≤ B^m`; each
 partial sum `P₁+…+P_k` (`0<k<m`) affine with x-coordinate `≠ x(P_{k+1})`; the full sum is `R ≠ 0`.  The string
@@ -30,9 +44,8 @@ def strings (m : ℕ) : Inst → Set (List Bool)
       let W : WeierstrassCurve (ZMod p) := ⟨0, 0, 0, a, b⟩
       let B := sInf {B | p ≤ B ^ m}
       let xy : W.toAffine.Point → ZMod p × ZMod p := fun P => match P with | .zero => (0, 0) | .some x y _ => (x, y)
-      let str (P : Fin m → W.toAffine.Point) : List Bool := (List.ofFn fun i =>
-        (List.range (Nat.size B)).reverse.map (fun j => (xy (P i)).1.val.testBit j) ++
-          [decide ((p - 1) / 2 < (xy (P i)).2.val)]).flatten
+      let str (P : Fin m → W.toAffine.Point) : List Bool :=
+        encodeDecomposition W.toAffine m B P
       {s | W.Δ ≠ 0 ∧ ∃ P : Fin m → W.toAffine.Point, str P = s ∧ π <+: s ∧
         (∀ i, P i ≠ 0 ∧ (xy (P i)).1.val < B) ∧
         (∀ k : Fin m, 0 < k.val → let S := ((List.ofFn P).take k).sum
