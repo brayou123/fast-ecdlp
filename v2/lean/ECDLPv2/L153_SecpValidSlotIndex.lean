@@ -125,7 +125,6 @@ theorem findIndexFin_get (xs : List Nat) (j : Fin xs.length)
           rw [List.get_cons_succ']
           simp only [findIndexFin, if_neg hheadNe]
           rw [ih j htailNodup]
-          rfl
 
 /-- Executably extract a value from an option after a successful `isSome`
     test.  The impossible `none` branch is eliminated by its Boolean proof. -/
