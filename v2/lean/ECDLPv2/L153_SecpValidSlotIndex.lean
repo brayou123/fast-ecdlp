@@ -63,7 +63,7 @@ theorem denseIndex_denseSlot (p a b B : Nat)
   apply Fin.ext
   change (validSlots p a b B).idxOf
     ((validSlots p a b B).get j) = j.val
-  exact (validSlots_nodup p a b B).get_idxOf j
+  exact List.get_idxOf (validSlots_nodup p a b B) j
 
 /-- A valid rectangular slot is recovered from its dense rank. -/
 theorem denseSlot_denseIndex (p a b B : Nat) (i : Fin (2 * B))
