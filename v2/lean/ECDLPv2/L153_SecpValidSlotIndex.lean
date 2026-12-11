@@ -118,7 +118,6 @@ theorem findIndexCert_get (xs : List Nat) (j : Fin xs.length)
             some ⟨j.succ, rfl⟩
           simp only [findIndexCert, dite_eq_right hheadNe]
           rw [ih j htailNodup]
-          rfl
 
 /-- Executably extract a value from an option after a successful `isSome`
     test.  The impossible `none` branch is eliminated by its Boolean proof. -/
