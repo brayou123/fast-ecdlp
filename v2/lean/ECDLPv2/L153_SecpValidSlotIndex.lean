@@ -9,9 +9,10 @@ slots whose coordinate decoder succeeds.  The resulting list is duplicate
 free, and its `Fin length` indices are a constructive dense label space.
 
 The ranking operation searches a list of natural slot values, so it does not
-need a classical equality instance for `Fin`.  This is an executable finite
-indexing layer; the bijection with L148's `FactorPoint` subtype and the
-five-block group-sum parser remain subsequent obligations.
+need a classical equality instance for `Fin`.  The reverse map constructs a
+bounded `Fin` directly from the selected natural value.  The bijection with
+L148's `FactorPoint` subtype and the five-block group-sum parser remain later
+obligations.
 -/
 
 namespace ECDLPv2.L153
@@ -63,18 +64,22 @@ theorem validSlotValues_nodup (p a b B : Nat) :
     intro x y hxy
     exact Fin.ext hxy)
 
-/-- Recover the rectangular slot represented by a dense natural-value index. -/
+/-- Recover a rectangular slot from the natural value at dense position `j`.
+    Membership in the mapped list supplies its bound by `2 * B`; only this
+    proof is erased at runtime, so the returned value is a direct list lookup. -/
 def denseSlot (p a b B : Nat)
     (j : Fin (validSlotValues p a b B).length) : Fin (2 * B) :=
-  (validSlots p a b B).get (Fin.cast (by simp [validSlotValues]) j)
+  ⟨(validSlotValues p a b B).get j, by
+    have hmem : (validSlotValues p a b B).get j ∈ validSlotValues p a b B :=
+      List.get_mem _ _
+    rcases List.mem_map.mp hmem with ⟨i, hi, hvalue⟩
+    exact hvalue ▸ i.isLt⟩
 
-/-- The value of the recovered slot is the natural value at dense position `j`.
-    This is the bridge between `List Nat` ranking and the original `Fin` slots. -/
+/-- The value of the recovered slot is definitionally the selected Nat. -/
 theorem denseSlot_value (p a b B : Nat)
     (j : Fin (validSlotValues p a b B).length) :
     (denseSlot p a b B j).val = (validSlotValues p a b B).get j := by
-  simp only [denseSlot, validSlotValues, List.get_eq_getElem,
-    List.getElem_map, Fin.val_cast]
+  rfl
 
 /-- Convert a successful rectangular slot into its dense `Fin length` label.
     The `idxOf` search is over natural values, so this definition is executable. -/
@@ -88,8 +93,10 @@ def denseIndex (p a b B : Nat) (i : Fin (2 * B))
 theorem denseSlot_valid (p a b B : Nat)
     (j : Fin (validSlotValues p a b B).length) :
     (ECDLPv2.L152.decodeSlot p a b B (denseSlot p a b B j)).isSome = true := by
-  exact (mem_validSlots p a b B (denseSlot p a b B j)).1
-    (List.get_mem _ _)
+  have hmem : (denseSlot p a b B j).val ∈ validSlotValues p a b B := by
+    change (validSlotValues p a b B).get j ∈ validSlotValues p a b B
+    exact List.get_mem _ _
+  exact (mem_validSlotValues p a b B (denseSlot p a b B j)).1 hmem
 
 /-- Ranking the slot at a dense position returns that same dense position. -/
 theorem denseIndex_denseSlot (p a b B : Nat)
@@ -115,7 +122,8 @@ theorem denseSlot_denseIndex (p a b B : Nat) (i : Fin (2 * B))
     rfl
   rw [hindex]
   apply Fin.ext
-  rw [denseSlot_value]
+  change (validSlotValues p a b B).get
+    ⟨(validSlotValues p a b B).idxOf i.val, hlt⟩ = i.val
   exact List.idxOf_get hlt
 
 end ECDLPv2.L153
