@@ -3,14 +3,9 @@ import ECDLPv2.L152_SecpFactorSlotDecoder
 /-!
 # L153: deterministic dense indexing of the valid L152 slots.
 
-L152 gives a partial decoder on the rectangular slot space `Fin (2 * B)`.
-This module filters that space in its natural order, retaining exactly the
-slots whose coordinate decoder succeeds.  The resulting list is duplicate
-free, and its `Fin length` indices are a constructive dense label space.
-
-The rank search returns a plain Nat.  Its range and lookup correctness are
-proved directly from an equation `findIndexNat xs value = some n`; no witness
-is extracted from an existential proposition on the executable index path.
+The search returns an explicit certified Fin index together with the fact
+that the list element at that index is the requested value.  This avoids a
+separate Nat rank followed by proposition-to-data extraction.
 -/
 
 namespace ECDLPv2.L153
@@ -62,23 +57,27 @@ theorem validSlotValues_nodup (p a b B : Nat) :
     intro x y hxy
     exact Fin.ext hxy)
 
-/-- Find the first occurrence of a Nat.  This is the executable rank search. -/
-def findIndexNat : (xs : List Nat) → Nat → Option Nat
+/-- Find the first occurrence and return its bounded position together with
+    a certificate that looking up that position yields the searched value.
+    Both the index bound and lookup correctness are carried as erased proof
+    fields; the recursive computation itself is a direct list traversal. -/
+def findIndexCert : (xs : List Nat) → (value : Nat) →
+    Option {j : Fin xs.length // xs.get j = value}
   | [], _ => none
   | x :: xs, value =>
-      if x = value then
-        some 0
+      if hx : x = value then
+        some ⟨0, by simp [hx]⟩
       else
-        match findIndexNat xs value with
+        match findIndexCert xs value with
         | none => none
-        | some j => some (j + 1)
+        | some cert =>
+            some ⟨cert.1.succ, by
+              simpa only [List.get_cons_succ'] using cert.2⟩
 
-/-- A member always yields a successful optional rank.  This is proved by
-    recursion over the list, rather than by extracting a witness from an
-    existential specification theorem. -/
-theorem findIndexNat_isSome_of_mem (xs : List Nat) (value : Nat)
+/-- Every member produces a successful certified search. -/
+theorem findIndexCert_isSome_of_mem (xs : List Nat) (value : Nat)
     (hmem : value ∈ xs) :
-    (findIndexNat xs value).isSome = true := by
+    (findIndexCert xs value).isSome = true := by
   induction xs with
   | nil =>
       simp at hmem
@@ -86,90 +85,29 @@ theorem findIndexNat_isSome_of_mem (xs : List Nat) (value : Nat)
       simp only [List.mem_cons] at hmem
       rcases hmem with hhead | htail
       · subst value
-        simp [findIndexNat]
+        simp [findIndexCert]
       · by_cases hx : x = value
-        · simp [findIndexNat, hx]
-        · cases hrec : findIndexNat xs value with
+        · simp [findIndexCert, hx]
+        · cases hrec : findIndexCert xs value with
           | none =>
               have hbad : False := by
-                simpa [hrec] using (ih htail)
+                simpa [hrec] using ih htail
               exact hbad.elim
-          | some j =>
-              simp [findIndexNat, hx, hrec]
+          | some cert =>
+              simp [findIndexCert, hx, hrec]
 
-/-- Any successful rank is strictly below the list length.  The proof is
-    driven by the explicit equation returned by the executable search. -/
-theorem findIndexNat_rank_lt (xs : List Nat) (value n : Nat)
-    (hfind : findIndexNat xs value = some n) :
-    n < xs.length := by
-  induction xs generalizing n with
-  | nil =>
-      simp [findIndexNat] at hfind
-  | cons x xs ih =>
-      by_cases hx : x = value
-      · have hEq : some 0 = some n := by
-          simpa [findIndexNat, hx] using hfind
-        have hn : 0 = n := Option.some.inj hEq
-        subst n
-        simp
-      · cases hrec : findIndexNat xs value with
-        | none =>
-            simp [findIndexNat, hx, hrec] at hfind
-        | some j =>
-            have hEq : some (j + 1) = some n := by
-              simpa [findIndexNat, hx, hrec] using hfind
-            have hn : j + 1 = n := Option.some.inj hEq
-            subst n
-            simpa using Nat.succ_lt_succ (ih j hrec)
-
-/-- A successful rank points to the searched value.  This theorem also avoids
-    existential witness extraction: the returned Nat is an explicit argument. -/
-theorem findIndexNat_get_of_eq_some (xs : List Nat) (value n : Nat)
-    (hfind : findIndexNat xs value = some n) :
-    xs.get ⟨n, findIndexNat_rank_lt xs value n hfind⟩ = value := by
-  induction xs generalizing n with
-  | nil =>
-      simp [findIndexNat] at hfind
-  | cons x xs ih =>
-      by_cases hx : x = value
-      · have hEq : some 0 = some n := by
-          simpa [findIndexNat, hx] using hfind
-        have hn : 0 = n := Option.some.inj hEq
-        subst n
-        subst value
-        simp
-      · cases hrec : findIndexNat xs value with
-        | none =>
-            simp [findIndexNat, hx, hrec] at hfind
-        | some j =>
-            have hEq : some (j + 1) = some n := by
-              simpa [findIndexNat, hx, hrec] using hfind
-            have hn : j + 1 = n := Option.some.inj hEq
-            subst n
-            have hjlt : j < xs.length := findIndexNat_rank_lt xs value j hrec
-            have hcons : findIndexNat (x :: xs) value = some (j + 1) := by
-              simp [findIndexNat, hx, hrec]
-            have hfin :
-                (⟨j + 1, findIndexNat_rank_lt (x :: xs) value (j + 1) hcons⟩ :
-                  Fin (x :: xs).length) =
-                (⟨j, hjlt⟩ : Fin xs.length).succ := by
-              apply Fin.ext
-              rfl
-            rw [hfin, List.get_cons_succ']
-            exact ih j hrec
-
-/-- On a duplicate-free list, the rank of the element at position `j` is
-    exactly its Nat position. -/
-theorem findIndexNat_get (xs : List Nat) (j : Fin xs.length)
+/-- On a duplicate-free list, searching for the element at position `j`
+    returns exactly the certificate for `j`. -/
+theorem findIndexCert_get (xs : List Nat) (j : Fin xs.length)
     (hnodup : xs.Nodup) :
-    findIndexNat xs (xs.get j) = some j.val := by
+    findIndexCert xs (xs.get j) = some ⟨j, rfl⟩ := by
   induction xs with
   | nil =>
       exact Fin.elim0 j
   | cons x xs ih =>
       cases j using Fin.cases with
       | zero =>
-          simp [findIndexNat]
+          simp [findIndexCert]
       | succ j =>
           have htailNodup : xs.Nodup := (List.nodup_cons.mp hnodup).2
           have hheadNe : x ≠ xs.get j := by
@@ -177,7 +115,7 @@ theorem findIndexNat_get (xs : List Nat) (j : Fin xs.length)
             have hmem : x ∈ xs := hEq.symm ▸ (List.get_mem xs j)
             exact (List.nodup_cons.mp hnodup).1 hmem
           rw [List.get_cons_succ']
-          simp only [findIndexNat, if_neg hheadNe]
+          simp only [findIndexCert, if_neg hheadNe]
           rw [ih j htailNodup]
           rfl
 
@@ -194,54 +132,8 @@ theorem getSome_eq_of_eq_some {α : Type} {o : Option α} {x : α}
   cases h
   rfl
 
-/-- Eliminate an option with a successful `isSome` certificate while keeping
-    the option as an explicit variable.  This avoids splitting a non-variable
-    expression whose dependent proof would have to be generalized. -/
-theorem getSome_property {α : Type} (o : Option α)
-    (hsome : o.isSome = true) (P : α → Prop)
-    (hP : ∀ x, o = some x → P x) :
-    P (getSome o hsome) := by
-  cases o with
-  | none =>
-      simp at hsome
-  | some x =>
-      exact hP x rfl
-
-/-- The extracted rank is in range whenever the option is known to be some. -/
-theorem findIndexNat_getSome_rank_lt (xs : List Nat) (value : Nat)
-    (hsome : (findIndexNat xs value).isSome = true) :
-    getSome (findIndexNat xs value) hsome < xs.length := by
-  exact getSome_property (findIndexNat xs value) hsome
-    (fun n => n < xs.length)
-    (by
-      intro n hfind
-      exact findIndexNat_rank_lt xs value n hfind)
-
-/-- The extracted rank indexes exactly the searched value. -/
-theorem findIndexNat_getSome_value (xs : List Nat) (value : Nat)
-    (hsome : (findIndexNat xs value).isSome = true) :
-    xs.get ⟨getSome (findIndexNat xs value) hsome,
-      findIndexNat_getSome_rank_lt xs value hsome⟩ = value := by
-  have hgetAll :
-      ∀ hn : getSome (findIndexNat xs value) hsome < xs.length,
-        xs.get ⟨getSome (findIndexNat xs value) hsome, hn⟩ = value :=
-    getSome_property (findIndexNat xs value) hsome
-      (fun n => ∀ hn : n < xs.length, xs.get ⟨n, hn⟩ = value)
-      (by
-        intro n hfind hn
-        have hget := findIndexNat_get_of_eq_some xs value n hfind
-        have hfin :
-            (⟨n, findIndexNat_rank_lt xs value n hfind⟩ : Fin xs.length) =
-              ⟨n, hn⟩ := by
-          apply Fin.ext
-          rfl
-        rw [hfin] at hget
-        exact hget)
-  exact hgetAll (findIndexNat_getSome_rank_lt xs value hsome)
-
 /-- Recover a rectangular slot from the natural value at dense position `j`.
-    Membership in the mapped list supplies its bound by `2 * B`; only this
-    proof is erased at runtime, so the returned value is a direct list lookup. -/
+    Membership in the mapped list supplies its bound by `2 * B`. -/
 def denseSlot (p a b B : Nat)
     (j : Fin (validSlotValues p a b B).length) : Fin (2 * B) :=
   ⟨(validSlotValues p a b B).get j, by
@@ -256,17 +148,14 @@ theorem denseSlot_value (p a b B : Nat)
     (denseSlot p a b B j).val = (validSlotValues p a b B).get j := by
   rfl
 
-/-- Convert a successful rectangular slot into its dense `Fin length` label.
-    The executable Nat rank is packaged using a direct bound theorem. -/
+/-- Convert a successful rectangular slot into its dense certified label. -/
 def denseIndex (p a b B : Nat) (i : Fin (2 * B))
     (hvalid : (ECDLPv2.L152.decodeSlot p a b B i).isSome = true) :
     Fin (validSlotValues p a b B).length :=
-  ⟨getSome (findIndexNat (validSlotValues p a b B) i.val)
-      (findIndexNat_isSome_of_mem (validSlotValues p a b B) i.val
-        ((mem_validSlotValues p a b B i).2 hvalid)),
-    findIndexNat_getSome_rank_lt (validSlotValues p a b B) i.val
-      (findIndexNat_isSome_of_mem (validSlotValues p a b B) i.val
-        ((mem_validSlotValues p a b B i).2 hvalid))⟩
+  (getSome
+    (findIndexCert (validSlotValues p a b B) i.val)
+    (findIndexCert_isSome_of_mem (validSlotValues p a b B) i.val
+      ((mem_validSlotValues p a b B i).2 hvalid))).1
 
 /-- Every dense label recovers a slot whose L152 decoder succeeds. -/
 theorem denseSlot_valid (p a b B : Nat)
@@ -282,29 +171,37 @@ theorem denseIndex_denseSlot (p a b B : Nat)
     (j : Fin (validSlotValues p a b B).length) :
     denseIndex p a b B (denseSlot p a b B j) (denseSlot_valid p a b B j) = j := by
   apply Fin.ext
-  unfold denseIndex
-  exact getSome_eq_of_eq_some
-    (by
-      simpa only [denseSlot_value] using
-        (findIndexNat_get (validSlotValues p a b B) j
-          (validSlotValues_nodup p a b B)))
-    (findIndexNat_isSome_of_mem (validSlotValues p a b B)
-      (denseSlot p a b B j).val
-      ((mem_validSlotValues p a b B (denseSlot p a b B j)).2
-        (denseSlot_valid p a b B j)))
+  have hfind :
+      findIndexCert (validSlotValues p a b B) (denseSlot p a b B j).val =
+        some ⟨j, rfl⟩ := by
+    simpa only [denseSlot_value] using
+      (findIndexCert_get (validSlotValues p a b B) j
+        (validSlotValues_nodup p a b B))
+  have hmem : (denseSlot p a b B j).val ∈ validSlotValues p a b B := by
+    change (validSlotValues p a b B).get j ∈ validSlotValues p a b B
+    exact List.get_mem _ _
+  have hsome := findIndexCert_isSome_of_mem
+    (validSlotValues p a b B) (denseSlot p a b B j).val hmem
+  change (getSome
+      (findIndexCert (validSlotValues p a b B) (denseSlot p a b B j).val)
+      hsome).1.val = j.val
+  have hcert := getSome_eq_of_eq_some hfind hsome
+  exact congrArg (fun cert : {k : Fin (validSlotValues p a b B).length //
+      (validSlotValues p a b B).get k = (denseSlot p a b B j).val} => cert.1.val) hcert
 
-/-- A valid rectangular slot is recovered from its dense rank. -/
+/-- A valid rectangular slot is recovered from its dense certified index. -/
 theorem denseSlot_denseIndex (p a b B : Nat) (i : Fin (2 * B))
     (hvalid : (ECDLPv2.L152.decodeSlot p a b B i).isSome = true) :
     denseSlot p a b B (denseIndex p a b B i hvalid) = i := by
   have hmem : i.val ∈ validSlotValues p a b B :=
     (mem_validSlotValues p a b B i).2 hvalid
-  have hsome :
-      (findIndexNat (validSlotValues p a b B) i.val).isSome = true :=
-    findIndexNat_isSome_of_mem (validSlotValues p a b B) i.val hmem
+  have hsome := findIndexCert_isSome_of_mem
+    (validSlotValues p a b B) i.val hmem
   apply Fin.ext
-  rw [denseSlot_value]
+  change (validSlotValues p a b B).get
+      (denseIndex p a b B i hvalid) = i.val
   unfold denseIndex
-  exact findIndexNat_getSome_value (validSlotValues p a b B) i.val hsome
+  exact (getSome
+    (findIndexCert (validSlotValues p a b B) i.val) hsome).2
 
 end ECDLPv2.L153
