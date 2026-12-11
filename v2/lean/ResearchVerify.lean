@@ -56,6 +56,8 @@ import ECDLPv2.L146_SecpCMKernelBarrier
 #print axioms ECDLPv2.L150.bitsLE
 #print axioms ECDLPv2.L150.encodeXBits
 #print axioms ECDLPv2.L150.decodeXBits
+#print axioms ECDLPv2.L150.factorCodeBound
+#print axioms ECDLPv2.L150.factorCode
 #print axioms ECDLPv2.L150.decodeFactorCode
 #print axioms ECDLPv2.L150.decodeBitsLE_bitsLE
 #print axioms ECDLPv2.L150.decodeXBits_encodeXBits

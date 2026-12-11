@@ -96,13 +96,25 @@ theorem decodeXBits_encodeXBits_of_lt (B x : Nat) (hx : x < B) :
   apply decodeXBits_encodeXBits
   exact lt_trans hx (lt_two_pow_size B)
 
+/-- Elementary arithmetic bound for the `(x, sign)` slot.  This proof is
+    deliberately tactic-free so it cannot introduce classical choice into
+    the executable label construction. -/
+theorem factorCodeBound (B x : Nat) (sign : Bool) (hx : x < B) :
+    2 * x + sign.toNat < 2 * B := by
+  have hs : sign.toNat < 2 := by
+    cases sign <;> decide
+  have hx' : x + 1 ≤ B := Nat.succ_le_of_lt hx
+  calc
+    2 * x + sign.toNat < 2 * x + 2 :=
+      Nat.add_lt_add_left hs (2 * x)
+    _ = 2 * (x + 1) := by rw [Nat.mul_succ]
+    _ ≤ 2 * B := Nat.mul_le_mul_left 2 hx'
+
 /-- The deterministic numeric label `(x, sign)` in the fixed `2 * B` slot
     space.  `sign = 1` means the L109 high-y half-residue bit is set. -/
 def factorCode (p B x y : Nat) (hx : x < B) : Fin (2 * B) :=
-  ⟨2 * x + (if (p - 1) / 2 < y then 1 else 0), by
-    have hs : (if (p - 1) / 2 < y then 1 else 0) < 2 := by
-      split_ifs <;> omega
-    omega⟩
+  let sign : Bool := decide ((p - 1) / 2 < y)
+  ⟨2 * x + sign.toNat, factorCodeBound B x sign hx⟩
 
 /-- Decode one already-separated L109 block: its x bits and its final sign
     bit.  No classical choice or finite enumeration is used. -/
@@ -110,9 +122,7 @@ def decodeFactorCode (B : Nat) (xBits : List Bool) (sign : Bool) :
     Option (Fin (2 * B)) :=
   let x := decodeXBits xBits
   if hx : x < B then
-    some ⟨2 * x + sign.toNat, by
-      have hs : sign.toNat < 2 := by cases sign <;> simp
-      omega⟩
+    some ⟨2 * x + sign.toNat, factorCodeBound B x sign hx⟩
   else
     none
 
