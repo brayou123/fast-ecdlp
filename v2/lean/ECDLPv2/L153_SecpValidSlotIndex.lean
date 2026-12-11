@@ -116,7 +116,7 @@ theorem findIndexCert_get (xs : List Nat) (j : Fin xs.length)
             exact (List.nodup_cons.mp hnodup).1 hmem
           change findIndexCert (x :: xs) (xs.get j) =
             some ⟨j.succ, rfl⟩
-          simp only [findIndexCert, if_neg hheadNe]
+          simp only [findIndexCert, dite_eq_right hheadNe]
           rw [ih j htailNodup]
           rfl
 
