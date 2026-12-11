@@ -73,19 +73,22 @@ theorem count_positive_to_Dec (a b : ℕ)
     simpa [x, targetInst, ECDLPv2.L147.fullStrings,
       ECDLPv2.L147.withPrefix] using hs0
   simp only [targetInst] at hs
-  let W : WeierstrassCurve.Affine (ZMod p) := (shortCurve p a b).toAffine
-  let xy : W.Point → ZMod p × ZMod p := fun Q =>
+  -- Use exactly the curve expression appearing in the theorem's point type.
+  -- An independently annotated `Affine (ZMod p)` may select ZMod.instField,
+  -- while L109's local curve was elaborated with ZMod.commRing.
+  let xy : (shortCurve p a b).toAffine.Point → ZMod p × ZMod p := fun Q =>
     match Q with
     | .zero => (0, 0)
     | .some x y _ => (x, y)
-  have hCoord (Q : W.Point) : ECDLP.L30.coord W Q = xy Q := by
+  have hCoord (Q : (shortCurve p a b).toAffine.Point) :
+      ECDLP.L30.coord ((shortCurve p a b).toAffine) Q = xy Q := by
     cases Q <;> rfl
-  let q := ECDLP.L30.coord W R
+  let q := ECDLP.L30.coord ((shortCurve p a b).toAffine) R
   simp only [ECDLP109.strings] at hs
   split_ifs at hs with hPrime
   · obtain ⟨_hDisc, P, _hCode, _hPrefix, hPoints, hGeneric, hSum, hTarget⟩ := hs
     have hPoints' : ∀ i, P i ≠ 0 ∧
-        (ECDLP.L30.coord W (P i)).1.val < boxBound p := by
+        (ECDLP.L30.coord ((shortCurve p a b).toAffine) (P i)).1.val < boxBound p := by
       intro i
       obtain ⟨hne, hx⟩ := hPoints i
       refine ⟨hne, ?_⟩
@@ -93,31 +96,28 @@ theorem count_positive_to_Dec (a b : ℕ)
       exact hx
     have hGeneric' : ∀ k : Fin 5, 0 < k.val →
         ((List.ofFn P).take k).sum ≠ 0 ∧
-        (ECDLP.L30.coord W (((List.ofFn P).take k).sum)).1 ≠
-          (ECDLP.L30.coord W (P k)).1 := by
+        (ECDLP.L30.coord ((shortCurve p a b).toAffine)
+          (((List.ofFn P).take k).sum)).1 ≠
+          (ECDLP.L30.coord ((shortCurve p a b).toAffine) (P k)).1 := by
       intro k hk
       obtain ⟨hS, hx⟩ := hGeneric k hk
       refine ⟨hS, ?_⟩
       rw [hCoord, hCoord]
       exact hx
-    have hTargetXY : xy ((List.ofFn P).sum) = (q.1, q.2) := by
-      simpa [q] using hTarget
     have hTarget' :
-        ECDLP.L30.coord W ((List.ofFn P).sum) = (q.1, q.2) := by
-      calc
-        ECDLP.L30.coord W ((List.ofFn P).sum) = xy ((List.ofFn P).sum) := hCoord _
-        _ = (q.1, q.2) := hTargetXY
+        ECDLP.L30.coord ((shortCurve p a b).toAffine) ((List.ofFn P).sum) =
+          (q.1, q.2) := by
+      rw [hCoord]
+      simpa [q] using hTarget
     have hData := (ECDLP.L46.cond_iff
-        W (boxBound p) q.1 q.2 P).1
+        ((shortCurve p a b).toAffine) (boxBound p) q.1 q.2 P).1
       ⟨hPoints', hGeneric', hSum, hTarget'⟩
     rcases hData with ⟨Q, hQ, hQcoord, hPDec⟩
     have hQR : Q = R :=
-      ECDLP.L46.coord_inj (W := W) hQ hR (by simpa [q] using hQcoord)
+      ECDLP.L46.coord_inj (W := (shortCurve p a b).toAffine)
+        hQ hR (by simpa [q] using hQcoord)
     subst Q
-    refine ⟨P, ?_⟩
-    change P ∈ ECDLP.L46.Dec ((shortCurve p a b).toAffine)
-      (fun x : ZMod p => x.val < boxBound p) 4 R
-    exact hPDec
+    exact ⟨P, hPDec⟩
   · exact absurd hs (by simp)
 
 
@@ -131,16 +131,19 @@ theorem dec_witness_to_count_positive (a b : ℕ)
     (hDec : P ∈ ECDLP.L46.Dec (shortCurve p a b).toAffine
       (fun x : ZMod p => x.val < boxBound p) 4 R) :
     0 < ECDLP109.count 5 (targetInst (p := p) a b R) := by
-  let W : WeierstrassCurve.Affine (ZMod p) := (shortCurve p a b).toAffine
-  let xy : W.Point → ZMod p × ZMod p := fun Q =>
+  -- Keep the point carrier identical to shortCurve's carrier; do not synthesize
+  -- a second affine carrier from the bare type `ZMod p`.
+  let xy : (shortCurve p a b).toAffine.Point → ZMod p × ZMod p := fun Q =>
     match Q with
     | .zero => (0, 0)
     | .some x y _ => (x, y)
-  have hCoord (Q : W.Point) : ECDLP.L30.coord W Q = xy Q := by
+  have hCoord (Q : (shortCurve p a b).toAffine.Point) :
+      ECDLP.L30.coord ((shortCurve p a b).toAffine) Q = xy Q := by
     cases Q <;> rfl
-  let q := ECDLP.L30.coord W R
+  let q := ECDLP.L30.coord ((shortCurve p a b).toAffine) R
   let inst : ECDLP109.Inst := (p, a, b, q.1.val, q.2.val, [])
-  have hCond := (ECDLP.L46.cond_iff W (boxBound p) q.1 q.2 P).2
+  have hCond := (ECDLP.L46.cond_iff
+      ((shortCurve p a b).toAffine) (boxBound p) q.1 q.2 P).2
     ⟨R, hR, rfl, hDec⟩
   let B := boxBound p
   let s : List Bool := (List.ofFn fun i =>
@@ -152,7 +155,7 @@ theorem dec_witness_to_count_positive (a b : ℕ)
     change s ∈ ECDLP109.strings 5 (p, a, b, q.1.val, q.2.val, [])
     simp only [ECDLP109.strings, dif_pos hp, Set.mem_setOf_eq]
     refine ⟨hDisc, P, ?_, List.nil_prefix, ?_, ?_, hCond.2.2.1, ?_⟩
-    · simp [s, B, boxBound]
+    · simp [s, B, boxBound, xy]
     · intro i
       refine ⟨(hCond.1 i).1, ?_⟩
       have hx := (hCond.1 i).2
@@ -164,7 +167,8 @@ theorem dec_witness_to_count_positive (a b : ℕ)
       rw [hCoord, hCoord] at hx
       exact hx
     · calc
-        xy ((List.ofFn P).sum) = ECDLP.L30.coord W ((List.ofFn P).sum) :=
+        xy ((List.ofFn P).sum) =
+            ECDLP.L30.coord ((shortCurve p a b).toAffine) ((List.ofFn P).sum) :=
           (hCoord _).symm
         _ = (q.1, q.2) := hCond.2.2.2
         _ = ((q.1.val : ZMod p), (q.2.val : ZMod p)) := by simp
