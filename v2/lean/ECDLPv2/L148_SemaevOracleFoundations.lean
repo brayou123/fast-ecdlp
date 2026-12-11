@@ -1,22 +1,22 @@
-import ECDLPv2.L132_Final
 import ECDLPv2.L147_SemaevPrefixCountBridge
 import ECDLP.L46_Oracle
 import ECDLP.L46_Bridge
 
 /-!
-# L148: audit the count-rate theorem and bridge positive L109 counts to
-# labelled factor-base decompositions.
+# L148: bridge positive L109 counts to labelled factor-base decompositions.
 
-The first parallel obligation is to put `ECDLP.L132.countingRate_all` under
-CI axiom audit; the earlier focused workflow did not import or print its
-axioms.
+A positive L109 count yields a full string by L147.  This module unpacks the
+actual L109 witness and feeds its point and genericity conditions directly to
+L46's `cond_iff`; it deliberately avoids the older aggregate
+`strings_nonempty_iff` bridge, whose transitive axiom audit was not clean in
+Run #25.  Conversely, `cond_iff` turns a `Dec` witness back into a valid L109
+string.  A finite enumeration of admissible affine points then turns the
+decomposition into the `Fin 5 -> Fin f` labels expected by L119.
 
-The second obligation is a soundness/completeness bridge.  A positive L109
-count yields a full string by L147; the legacy L46 strings theorem then
-identifies it with an actual `Dec` witness.  Conversely, on a nonsingular
-model, a `Dec` witness gives a positive L109 count.  A finite enumeration of
-the admissible affine points turns the decomposition into the `Fin 5 -> Fin f`
-labels expected by L119.
+The separate `L132_Final.countingRate_all` theorem was compiled and its axiom
+list was checked in Run #25.  Its import is intentionally kept out of this
+module so that ordinary L148 proof iterations do not rebuild its large
+computability/factoring dependency graph.
 
 IMPORTANT: `logicalOracle` below is deliberately marked noncomputable.  It
 proves the exact `hOrc`-shaped soundness interface, but uses classical choice
@@ -45,9 +45,8 @@ def targetInst (a b : ℕ) (R : (shortCurve p a b).toAffine.Point) : ECDLP109.In
   let q := ECDLP.L30.coord (shortCurve p a b).toAffine R
   (p, a, b, q.1.val, q.2.val, [])
 
-/-- L109 is a verbatim copy of the legacy L35 string definition.  Keeping
-this equality explicit lets us reuse the existing `Dec`/`strings` equivalence
-rather than re-proving the bit encoder in the reverse direction. -/
+/-- L109 is definitionally the legacy L35 string language; retain this
+identity as a regression check for the copied encoding. -/
 theorem strings_eq_legacy (m : ℕ) (x : ECDLP109.Inst) :
     ECDLP109.strings m x = ECDLP.strings m x := by
   rfl
@@ -73,19 +72,44 @@ theorem count_positive_to_Dec (a b : ℕ)
   have hs : s ∈ ECDLP109.strings 5 (targetInst (p := p) a b R) := by
     simpa [x, targetInst, ECDLPv2.L147.fullStrings,
       ECDLPv2.L147.withPrefix] using hs0
-  have hLegacy : (ECDLP.strings 5 (targetInst (p := p) a b R)).Nonempty := by
-    refine ⟨s, ?_⟩
-    simpa only [strings_eq_legacy] using hs
-  let q := ECDLP.L30.coord (shortCurve p a b).toAffine R
-  have hq : ECDLP.L30.coord (shortCurve p a b).toAffine R =
-      ((q.1.val : ZMod p), (q.2.val : ZMod p)) := by
-    simp [q]
-  have hData := (ECDLP.L46.strings_nonempty_iff (p := p) 4 a b q.1.val q.2.val).mp hLegacy
-  rcases hData with ⟨_, Q, hQ, hQcoord, hQDec⟩
-  rcases hQDec with ⟨P, hPDec⟩
-  have hQR : Q = R :=
-    ECDLP.L46.coord_inj hQ hR (hQcoord.trans hq.symm)
-  exact ⟨P, by simpa [hQR, shortCurve, boxBound] using hPDec⟩
+  simp only [targetInst] at hs
+  let W : WeierstrassCurve.Affine (ZMod p) := (shortCurve p a b).toAffine
+  let q := ECDLP.L30.coord W R
+  have hXY (Q : W.Point) :
+      (match Q with
+       | .zero => (0, 0)
+       | .some x y _ => (x, y)) = ECDLP.L30.coord W Q := by
+    cases Q <;> rfl
+  simp only [ECDLP109.strings] at hs
+  split_ifs at hs with hPrime
+  · obtain ⟨_hDisc, P, _hCode, _hPrefix, hPoints, hGeneric, hSum, hTarget⟩ := hs
+    have hPoints' : ∀ i, P i ≠ 0 ∧
+        (ECDLP.L30.coord W (P i)).1.val < boxBound p := by
+      intro i
+      have hi := hPoints i
+      exact ⟨hi.1, by simpa [hXY, boxBound] using hi.2⟩
+    have hGeneric' : ∀ k : Fin 5, 0 < k.val →
+        ((List.ofFn P).take k).sum ≠ 0 ∧
+        (ECDLP.L30.coord W (((List.ofFn P).take k).sum)).1 ≠
+          (ECDLP.L30.coord W (P k)).1 := by
+      intro k hk
+      have hk' := hGeneric k hk
+      exact ⟨hk'.1, by simpa [hXY] using hk'.2⟩
+    have hTarget' :
+        ECDLP.L30.coord W ((List.ofFn P).sum) = (q.1, q.2) := by
+      simpa [hXY, q] using hTarget
+    have hData := (ECDLP.L46.cond_iff
+        ((shortCurve p a b).toAffine) (boxBound p) q.1 q.2 P).1
+      ⟨hPoints', hGeneric', hSum, hTarget'⟩
+    rcases hData with ⟨Q, hQ, hQcoord, hPDec⟩
+    have hQR : Q = R :=
+      ECDLP.L46.coord_inj hQ hR (by simpa [q] using hQcoord)
+    subst Q
+    refine ⟨P, ?_⟩
+    change P ∈ ECDLP.L46.Dec ((shortCurve p a b).toAffine)
+      (fun x : ZMod p => x.val < boxBound p) 4 R
+    exact hPDec
+  · exact absurd hs (by simp)
 
 /-- Conversely, every `Dec` witness on a nonsingular curve gives a nonempty
 L109 string set, hence a positive count.  The discriminant hypothesis is
@@ -97,29 +121,36 @@ theorem dec_witness_to_count_positive (a b : ℕ)
     (hDec : P ∈ ECDLP.L46.Dec (shortCurve p a b).toAffine
       (fun x : ZMod p => x.val < boxBound p) 4 R) :
     0 < ECDLP109.count 5 (targetInst (p := p) a b R) := by
-  let q := ECDLP.L30.coord (shortCurve p a b).toAffine R
-  have hq : ECDLP.L30.coord (shortCurve p a b).toAffine R =
-      ((q.1.val : ZMod p), (q.2.val : ZMod p)) := by
-    simp [q]
-  have hDec' : P ∈ ECDLP.L46.Dec
-      (⟨0, 0, 0, (a : ZMod p), (b : ZMod p)⟩ : WeierstrassCurve (ZMod p)).toAffine
-      (fun x : ZMod p => x.val < sInf {B : ℕ | p ≤ B ^ (4 + 1)}) 4 R := by
-    simpa [shortCurve, boxBound] using hDec
-  have hOld : (ECDLP.strings 5
-      (p, a, b, q.1.val, q.2.val, [])).Nonempty :=
-    (ECDLP.L46.strings_nonempty_iff (p := p) 4 a b q.1.val q.2.val).2
-      ⟨by simpa [shortCurve] using hDisc, R, hR, hq, ⟨P, hDec'⟩⟩
-  have hNew : (ECDLP109.strings 5
-      (p, a, b, q.1.val, q.2.val, [])).Nonempty := by
-    rw [strings_eq_legacy]
-    exact hOld
-  have hCountNe : ECDLP109.count 5 (targetInst (p := p) a b R) ≠ 0 := by
+  let W : WeierstrassCurve.Affine (ZMod p) := (shortCurve p a b).toAffine
+  let q := ECDLP.L30.coord W R
+  let inst : ECDLP109.Inst := (p, a, b, q.1.val, q.2.val, [])
+  have hCond := (ECDLP.L46.cond_iff
+      ((shortCurve p a b).toAffine) (boxBound p) q.1 q.2 P).2
+    ⟨R, hR, rfl, hDec⟩
+  let s : List Bool := (List.ofFn fun i =>
+    (List.range (Nat.size (boxBound p))).reverse.map
+      (fun j => (ECDLP.L30.coord W (P i)).1.val.testBit j) ++
+      [decide ((p - 1) / 2 < (ECDLP.L30.coord W (P i)).2.val)]).flatten
+  have hs : s ∈ ECDLP109.strings 5 inst := by
+    have hp : p.Prime := Fact.out
+    change s ∈ ECDLP109.strings 5
+      (p, a, b, q.1.val, q.2.val, [])
+    simp only [ECDLP109.strings, dif_pos hp, Set.mem_setOf_eq]
+    refine ⟨hDisc, P, ?_, List.nil_prefix, ?_, ?_, hCond.2.2.1, ?_⟩
+    · rfl
+    · intro i
+      exact hCond.1 i
+    · intro k hk
+      exact hCond.2.1 k hk
+    · simpa [q, ECDLP.L30.coord, boxBound] using hCond.2.2.2
+  have hNew : (ECDLP109.strings 5 inst).Nonempty := ⟨s, hs⟩
+  have hCountNe : ECDLP109.count 5 inst ≠ 0 := by
     intro hZero
-    have hEmpty := (ECDLP109.count_eq_zero_iff 5
-      (targetInst (p := p) a b R)).mp hZero
-    rcases hNew with ⟨s, hs⟩
-    have : s ∈ (∅ : Set (List Bool)) := by simpa [hEmpty] using hs
-    simpa using this
+    have hEmpty := (ECDLP109.count_eq_zero_iff 5 inst).mp hZero
+    rcases hNew with ⟨t, ht⟩
+    rw [hEmpty] at ht
+    exact Set.notMem_empty t ht
+  change 0 < ECDLP109.count 5 inst
   exact Nat.pos_of_ne_zero hCountNe
 
 /-- The admissible point set of the five-factor factor base.  It includes
@@ -301,11 +332,12 @@ theorem logicalOracle_hcG (a b : ℕ)
 
 end ECDLPv2.L148
 
-#print axioms ECDLP.L132.countingRate_all
 #print axioms ECDLPv2.L148.count_positive_to_Dec
 #print axioms ECDLPv2.L148.dec_to_factor_labels
 #print axioms ECDLPv2.L148.logicalOracle_hOrc
 #print axioms ECDLPv2.L148.strings_eq_legacy
+#print axioms ECDLP.L46.cond_iff
+#print axioms ECDLP.L46.mem_Dec
 #print axioms ECDLPv2.L148.dec_witness_to_count_positive
 #print axioms ECDLPv2.L148.logicalOracle_accept_iff
 #print axioms ECDLPv2.L148.logicalOracle_hcG

@@ -42,8 +42,9 @@ import ECDLPv2.L146_SecpCMKernelBarrier
 #print axioms ECDLPv2.L147.count_split
 #print axioms ECDLPv2.L147.prefixCount_eq_count
 #print axioms ECDLPv2.L147.greedy_count_returns_member
-#print axioms ECDLP.L132.countingRate_all
 #print axioms ECDLPv2.L148.strings_eq_legacy
+#print axioms ECDLP.L46.cond_iff
+#print axioms ECDLP.L46.mem_Dec
 #print axioms ECDLPv2.L148.count_positive_to_Dec
 #print axioms ECDLPv2.L148.dec_witness_to_count_positive
 #print axioms ECDLPv2.L148.dec_to_factor_labels

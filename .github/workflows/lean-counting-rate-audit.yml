@@ -1,0 +1,40 @@
+name: Lean counting-rate certificate (manual)
+
+on:
+  push:
+    branches: ["main", "research/**"]
+    paths:
+      - "v2/lean/ECDLPv2/L132_*.lean"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit-counting-rate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: lean
+          build: false
+          use-mathlib-cache: true
+          use-github-cache: false
+
+      - name: Build and audit the count-rate theorem
+        working-directory: v2/lean
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake build ECDLPv2.L132_Final
+          cat > "$RUNNER_TEMP/CountRateAudit.lean" <<'LEAN'
+          import ECDLPv2.L132_Final
+          #print axioms ECDLP.L132.countingRate_all
+          LEAN
+          lake env lean "$RUNNER_TEMP/CountRateAudit.lean" | tee "$RUNNER_TEMP/count-rate-axioms.log"
+          if grep -E "sorryAx|Lean\\.ofReduceBool" "$RUNNER_TEMP/count-rate-axioms.log"; then
+            echo "Unexpected non-standard axiom in countingRate_all." >&2
+            exit 1
+          fi
