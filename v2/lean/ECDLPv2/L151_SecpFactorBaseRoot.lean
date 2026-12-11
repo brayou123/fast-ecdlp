@@ -24,7 +24,7 @@ theorem rootCandidate_sq_of_square (p : Nat) [Fact p.Prime]
     (rootCandidate p z) ^ 2 = z := by
   by_cases hy0 : y = 0
   · subst y
-    have hz : z = 0 := by simpa using hy
+    have hz : z = 0 := by simpa using hy.symm
     subst z
     have hexp : (p + 1) / 4 ≠ 0 := by omega
     simp [rootCandidate, hexp]
@@ -93,19 +93,23 @@ theorem selectRoot_eq_of_square_root (p : Nat) [Fact p.Prime]
   rcases mul_eq_zero.mp hfac with hleft | hright
   · have heq : rootCandidate p z = y := sub_eq_zero.mp hleft
     simp [selectRoot, heq, hbit]
-  · have heq : rootCandidate p z = -y := eq_neg_of_add_eq_zero_right hright
+  · have heq : rootCandidate p z = -y :=
+      eq_neg_of_add_eq_zero_right (by simpa [add_comm] using hright)
     by_cases hy0 : y = 0
     · have heq0 : rootCandidate p z = 0 := by simpa [hy0] using heq
-      have hsign : sign = false := by simpa [highYBit] using hbit.symm
+      have hsign : sign = false := by
+        have hzero : highYBit p (0 : ZMod p) = false := by simp [highYBit]
+        rw [hy0, hzero] at hbit
+        exact hbit.symm
       subst sign
       simp [selectRoot, heq0, hy0, highYBit]
     · have hneg : highYBit p (-y) = !highYBit p y := highYBit_neg p hp4 hy0
       have hc : highYBit p (rootCandidate p z) = !sign := by
-        calc
-          highYBit p (rootCandidate p z) = highYBit p (-y) := by rw [heq]
-          _ = !highYBit p y := hneg
-          _ = !sign := by rw [hbit]
-      cases sign <;> simp [selectRoot, hc, heq]
+        rw [heq, hneg, hbit]
+      have hminus : -(rootCandidate p z) = y := by
+        rw [heq]
+        simp
+      cases sign <;> simp [selectRoot, hc, hminus]
 
 /-- A root decoder whose successful result carries machine-checkable equation
     and sign evidence.  The `none` branch rejects nonresidues and impossible
