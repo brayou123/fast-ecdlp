@@ -1,3 +1,4 @@
+import ECDLP.ZModPrimeField
 import ECDLPv2.L147_SemaevPrefixCountBridge
 import ECDLP.L46_Oracle
 import ECDLP.L46_Bridge
@@ -93,7 +94,7 @@ theorem count_positive_to_Dec (a b : ℕ)
       obtain ⟨hne, hx⟩ := hPoints i
       refine ⟨hne, ?_⟩
       rw [hCoord]
-      simpa [xy] using hx
+      simpa [boxBound] using hx
     have hGeneric' : ∀ k : Fin 5, 0 < k.val →
         ((List.ofFn P).take k).sum ≠ 0 ∧
         (ECDLP.L30.coord ((shortCurve p a b).toAffine)
@@ -103,12 +104,12 @@ theorem count_positive_to_Dec (a b : ℕ)
       obtain ⟨hS, hx⟩ := hGeneric k hk
       refine ⟨hS, ?_⟩
       rw [hCoord, hCoord]
-      simpa [xy] using hx
+      exact hx
     have hTarget' :
         ECDLP.L30.coord ((shortCurve p a b).toAffine) ((List.ofFn P).sum) =
           (q.1, q.2) := by
       rw [hCoord]
-      simpa [q, xy] using hTarget
+      simpa [q] using hTarget
     have hData := (ECDLP.L46.cond_iff
         ((shortCurve p a b).toAffine) (boxBound p) q.1 q.2 P).1
       ⟨hPoints', hGeneric', hSum, hTarget'⟩
@@ -160,12 +161,12 @@ theorem dec_witness_to_count_positive (a b : ℕ)
       refine ⟨(hCond.1 i).1, ?_⟩
       have hx := (hCond.1 i).2
       rw [hCoord] at hx
-      simpa [xy] using hx
+      simpa [B, boxBound] using hx
     · intro k hk
       obtain ⟨hS, hx⟩ := hCond.2.1 k hk
       refine ⟨hS, ?_⟩
       rw [hCoord, hCoord] at hx
-      simpa [xy] using hx
+      exact hx
     · change xy ((List.ofFn P).sum) =
         ((q.1.val : ZMod p), (q.2.val : ZMod p))
       calc

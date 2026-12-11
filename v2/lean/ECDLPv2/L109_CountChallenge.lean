@@ -1,3 +1,4 @@
+import ECDLP.ZModPrimeField
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Computability.TuringMachine.Computable
 import Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Point
@@ -26,7 +27,6 @@ def strings (m : ℕ) : Inst → Set (List Bool)
   | (p, a, b, xR, yR, π) =>
     if hp : p.Prime then
       letI : Fact p.Prime := Fact.mk hp
-      letI : CommRing (ZMod p) := (inferInstance : Field (ZMod p)).toCommRing
       let W : WeierstrassCurve (ZMod p) := ⟨0, 0, 0, a, b⟩
       let B := sInf {B | p ≤ B ^ m}
       let xy : W.toAffine.Point → ZMod p × ZMod p := fun P => match P with | .zero => (0, 0) | .some x y _ => (x, y)
