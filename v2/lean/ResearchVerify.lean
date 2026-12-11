@@ -4,6 +4,7 @@ import ECDLPv2.L148_SemaevOracleFoundations
 import ECDLPv2.L150_CodedFactorBaseOracle
 import ECDLPv2.L151_SecpFactorBaseRoot
 import ECDLPv2.L152_SecpFactorSlotDecoder
+import ECDLPv2.L153_SecpValidSlotIndex
 import ECDLPv2.L135_RamanujanPointwise
 import ECDLPv2.L136_RamanujanHeatDescent
 import ECDLPv2.L137_MultiPointFayDescent
@@ -74,6 +75,15 @@ import ECDLPv2.L146_SecpCMKernelBarrier
 #print axioms ECDLPv2.L152.slotSign
 #print axioms ECDLPv2.L152.curveRhs
 #print axioms ECDLPv2.L152.decodeSlot
+#print axioms ECDLPv2.L153.slotIsValid
+#print axioms ECDLPv2.L153.validSlots
+#print axioms ECDLPv2.L153.mem_validSlots
+#print axioms ECDLPv2.L153.validSlots_nodup
+#print axioms ECDLPv2.L153.denseIndex
+#print axioms ECDLPv2.L153.denseSlot
+#print axioms ECDLPv2.L153.denseSlot_valid
+#print axioms ECDLPv2.L153.denseIndex_denseSlot
+#print axioms ECDLPv2.L153.denseSlot_denseIndex
 #print axioms ECDLPv2.L150.decodeBitsLE_bitsLE
 #print axioms ECDLPv2.L150.decodeXBits_encodeXBits
 #print axioms ECDLPv2.L150.lt_two_pow_size
