@@ -2,6 +2,7 @@ import ECDLPv2.L134_CountOracleCore
 import ECDLPv2.L147_SemaevPrefixCountBridge
 import ECDLPv2.L148_SemaevOracleFoundations
 import ECDLPv2.L150_CodedFactorBaseOracle
+import ECDLPv2.L151_SecpFactorBaseRoot
 import ECDLPv2.L135_RamanujanPointwise
 import ECDLPv2.L136_RamanujanHeatDescent
 import ECDLPv2.L137_MultiPointFayDescent
@@ -59,6 +60,15 @@ import ECDLPv2.L146_SecpCMKernelBarrier
 #print axioms ECDLPv2.L150.factorCodeBound
 #print axioms ECDLPv2.L150.factorCode
 #print axioms ECDLPv2.L150.decodeFactorCode
+#print axioms ECDLPv2.L151.rootCandidate
+#print axioms ECDLPv2.L151.rootCandidate_sq_of_square
+#print axioms ECDLPv2.L151.highYBit
+#print axioms ECDLPv2.L151.highYBit_neg
+#print axioms ECDLPv2.L151.selectRoot
+#print axioms ECDLPv2.L151.selectRoot_sq
+#print axioms ECDLPv2.L151.selectRoot_eq_of_square_root
+#print axioms ECDLPv2.L151.decodeRoot
+#print axioms ECDLPv2.L151.decodeRoot_complete
 #print axioms ECDLPv2.L150.decodeBitsLE_bitsLE
 #print axioms ECDLPv2.L150.decodeXBits_encodeXBits
 #print axioms ECDLPv2.L150.lt_two_pow_size
