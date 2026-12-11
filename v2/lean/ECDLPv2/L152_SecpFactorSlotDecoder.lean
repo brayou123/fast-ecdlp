@@ -56,7 +56,7 @@ theorem slotX_lt (B : Nat) (i : Fin (2 * B)) : slotX B i < B := by
 theorem slotX_factorCode (p B x y : Nat) (hx : x < B) :
     slotX B (ECDLPv2.L150.factorCode p B x y hx) = x := by
   unfold slotX ECDLPv2.L150.factorCode
-  by_cases hs : (p - 1) / 2 < y <;> simp [hs] <;> omega
+  by_cases hs : (p - 1) / 2 < y <;> simp [hs]
 
 /-- The natural-number x/sign constructor from L150 is inverted by
     `slotSign`. -/
@@ -64,7 +64,7 @@ theorem slotSign_factorCode (p B x y : Nat) (hx : x < B) :
     slotSign B (ECDLPv2.L150.factorCode p B x y hx) =
       decide ((p - 1) / 2 < y) := by
   unfold slotSign ECDLPv2.L150.factorCode
-  by_cases hs : (p - 1) / 2 < y <;> simp [hs] <;> omega
+  by_cases hs : (p - 1) / 2 < y <;> simp [hs]
 
 /-- Completeness of slot decoding: any actual root with the sign carried by
     the slot is recovered exactly. -/
@@ -88,7 +88,10 @@ theorem decodeSlot_factorCode (p a b B : Nat) [Fact p.Prime]
       (ECDLPv2.L150.factorCode p B x.val y.val hx) =
       some ⟨(x, y),
         (ECDLPv2.L151.square_mod_iff p y (curveRhs p a b x)).2 hy,
-        rfl⟩ := by
+        by
+          change decide ((p - 1) / 2 < y.val) =
+            slotSign B (ECDLPv2.L150.factorCode p B x.val y.val hx)
+          exact (slotSign_factorCode p B x.val y.val hx).symm⟩ := by
   have hslotX := slotX_factorCode p B x.val y.val hx
   have hslotSign := slotSign_factorCode p B x.val y.val hx
   have hxCast :
