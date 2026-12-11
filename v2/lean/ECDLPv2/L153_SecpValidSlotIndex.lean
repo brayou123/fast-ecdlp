@@ -114,7 +114,8 @@ theorem findIndexCert_get (xs : List Nat) (j : Fin xs.length)
             intro hEq
             have hmem : x ∈ xs := hEq.symm ▸ (List.get_mem xs j)
             exact (List.nodup_cons.mp hnodup).1 hmem
-          rw [List.get_cons_succ']
+          change findIndexCert (x :: xs) (xs.get j) =
+            some ⟨j.succ, rfl⟩
           simp only [findIndexCert, if_neg hheadNe]
           rw [ih j htailNodup]
           rfl
@@ -174,9 +175,10 @@ theorem denseIndex_denseSlot (p a b B : Nat)
   have hfind :
       findIndexCert (validSlotValues p a b B) (denseSlot p a b B j).val =
         some ⟨j, rfl⟩ := by
-    simpa only [denseSlot_value] using
-      (findIndexCert_get (validSlotValues p a b B) j
-        (validSlotValues_nodup p a b B))
+    change findIndexCert (validSlotValues p a b B)
+      ((validSlotValues p a b B).get j) = some ⟨j, rfl⟩
+    exact findIndexCert_get (validSlotValues p a b B) j
+      (validSlotValues_nodup p a b B)
   have hmem : (denseSlot p a b B j).val ∈ validSlotValues p a b B := by
     change (validSlotValues p a b B).get j ∈ validSlotValues p a b B
     exact List.get_mem _ _
