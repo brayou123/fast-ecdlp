@@ -123,3 +123,7 @@ jobs:
             echo "Unexpected Classical.choice in the executable L153 slot-index path." >&2
             exit 1
           fi
+          if grep -E "'ECDLPv2\.L153\.(getSome|getSome_eq_of_eq_some)' depends on axioms:.*Classical\.choice" "$RUNNER_TEMP/research-axioms.log"; then
+            echo "Unexpected Classical.choice in the executable L153 option extraction." >&2
+            exit 1
+          fi

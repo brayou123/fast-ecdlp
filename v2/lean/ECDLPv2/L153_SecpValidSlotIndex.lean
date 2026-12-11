@@ -89,7 +89,7 @@ theorem findIndexFin_spec (xs : List Nat) (value : Nat)
       · by_cases hx : x = value
         · refine ⟨0, ?_, ?_⟩
           · simp [findIndexFin, hx]
-          · simp
+          · exact hx
         · obtain ⟨j, hj, hget⟩ := ih value htail
           refine ⟨j.succ, ?_, ?_⟩
           · simp [findIndexFin, hx, hj]
@@ -118,26 +118,34 @@ theorem findIndexFin_get (xs : List Nat) (j : Fin xs.length)
           have htailNodup : xs.Nodup := (List.nodup_cons.mp hnodup).2
           have hheadNe : x ≠ xs.get j := by
             intro hEq
-            exact (List.nodup_cons.mp hnodup).1
-              (hEq.symm ▸ List.get_mem j)
+            have hmem : x ∈ xs := hEq.symm ▸ (List.get_mem xs j)
+            exact (List.nodup_cons.mp hnodup).1 hmem
           rw [List.get_cons_succ']
           simp only [findIndexFin, if_neg hheadNe]
           rw [ih j htailNodup]
           rfl
 
-/-- Evaluating a successful search returns the index from its certificate. -/
+/-- Executably extract a value from an option after a successful `isSome`
+    test.  The impossible `none` branch is eliminated by its Boolean proof. -/
+def getSome {α : Type} : (o : Option α) → o.isSome = true → α
+  | some x, _ => x
+  | none, h => False.elim (by cases h)
+
+/-- The executable extraction agrees with an explicit `some` certificate. -/
+theorem getSome_eq_of_eq_some {α : Type} {o : Option α} {x : α}
+    (h : o = some x) (hsome : o.isSome = true) :
+    getSome o hsome = x := by
+  cases h
+  rfl
+
+/-- Evaluating a successful recursive search returns the index from its
+    `some` certificate, without using the dependent `Option.get`. -/
 theorem findIndexFin_get_of_eq_some {xs : List Nat} {value : Nat}
     {j : Fin xs.length}
     (hfind : findIndexFin xs value = some j)
     (hsome : (findIndexFin xs value).isSome = true) :
-    (findIndexFin xs value).get hsome = j := by
-  cases hopt : findIndexFin xs value with
-  | none =>
-      simp [hopt] at hsome
-  | some k =>
-      have hk : k = j := Option.some.inj (hopt.symm.trans hfind)
-      subst k
-      rfl
+    getSome (findIndexFin xs value) hsome = j := by
+  exact getSome_eq_of_eq_some hfind hsome
 
 /-- Recover a rectangular slot from the natural value at dense position `j`.
     Membership in the mapped list supplies its bound by `2 * B`; only this
@@ -160,7 +168,7 @@ theorem denseSlot_value (p a b B : Nat)
 def denseIndex (p a b B : Nat) (i : Fin (2 * B))
     (hvalid : (ECDLPv2.L152.decodeSlot p a b B i).isSome = true) :
     Fin (validSlotValues p a b B).length :=
-  (findIndexFin (validSlotValues p a b B) i.val).get
+  getSome (findIndexFin (validSlotValues p a b B) i.val)
     (findIndexFin_isSome_of_mem (validSlotValues p a b B) i.val
       ((mem_validSlotValues p a b B i).2 hvalid))
 
