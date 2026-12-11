@@ -1,6 +1,7 @@
 import ECDLPv2.L134_CountOracleCore
 import ECDLPv2.L147_SemaevPrefixCountBridge
 import ECDLPv2.L148_SemaevOracleFoundations
+import ECDLPv2.L150_CodedFactorBaseOracle
 import ECDLPv2.L135_RamanujanPointwise
 import ECDLPv2.L136_RamanujanHeatDescent
 import ECDLPv2.L137_MultiPointFayDescent
@@ -51,6 +52,10 @@ import ECDLPv2.L146_SecpCMKernelBarrier
 #print axioms ECDLPv2.L148.logicalOracle_hOrc
 #print axioms ECDLPv2.L148.logicalOracle_accept_iff
 #print axioms ECDLPv2.L148.logicalOracle_hcG
+#print axioms ECDLPv2.L150.decodeBitsLE_bitsLE
+#print axioms ECDLPv2.L150.decodeXBits_encodeXBits
+#print axioms ECDLPv2.L150.lt_two_pow_size
+#print axioms ECDLPv2.L150.decodeFactorCode_encode
 #print axioms ECDLPv2.RamanujanPointwise.ramanujan_discriminant_q_rate
 #print axioms ECDLPv2.RamanujanPointwise.normalized_Q_rate
 #print axioms ECDLPv2.RamanujanPointwise.normalized_R_rate
