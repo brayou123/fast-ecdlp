@@ -119,11 +119,7 @@ jobs:
             echo "Unexpected non-standard axiom in a research theorem." >&2
             exit 1
           fi
-          if grep -E "'ECDLPv2\.L153\.(slotIsValid|validSlots|validSlotValues|mem_validSlots|mem_validSlotValues|validSlots_nodup|validSlotValues_nodup|findIndexFin|findIndexFin_spec|findIndexFin_isSome_of_mem|findIndexFin_get|findIndexFin_get_of_eq_some|denseIndex|denseSlot|denseSlot_value|denseSlot_valid|denseIndex_denseSlot|denseSlot_denseIndex)' depends on axioms:.*Classical\.choice" "$RUNNER_TEMP/research-axioms.log"; then
-            echo "Unexpected Classical.choice in the executable L153 slot-index path." >&2
-            exit 1
-          fi
-          if grep -E "'ECDLPv2\.L153\.(getSome|getSome_eq_of_eq_some)' depends on axioms:.*Classical\.choice" "$RUNNER_TEMP/research-axioms.log"; then
-            echo "Unexpected Classical.choice in the executable L153 option extraction." >&2
+          if grep -E "'ECDLPv2\.L153\.(slotIsValid|validSlots|validSlotValues|mem_validSlots|mem_validSlotValues|validSlots_nodup|validSlotValues_nodup|findIndexNat|findIndexNat_spec|findIndexNat_isSome_of_mem|findIndexNat_get|findIndexNat_rank_lt|getSome|getSome_eq_of_eq_some|denseIndex|denseSlot|denseSlot_value|denseSlot_valid|denseIndex_denseSlot|denseSlot_denseIndex)' depends on axioms:.*Classical\.choice" "$RUNNER_TEMP/research-axioms.log"; then
+            echo "Unexpected Classical.choice in the executable L153 Nat-index path." >&2
             exit 1
           fi
