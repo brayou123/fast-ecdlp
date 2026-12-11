@@ -77,8 +77,10 @@ open WeierstrassCurve WeierstrassCurve.Affine
 variable {p : ℕ} [Fact p.Prime]
 
 /-- Use exactly the field parent CommRing selected inside L109.strings. -/
+/-- Use ZMod's canonical ring structure. Mathlib makes this definitionally
+    equal to the CommRing parent of its prime-field instance. -/
 local instance instL148FieldCommRing : CommRing (ZMod p) :=
-  (ZMod.instField p).toCommRing
+  ZMod.commRing p
 
 /-- Transparent alias of the literal short curve used by L109.
 Keep the modulus as an explicit argument: it cannot be inferred from `a` and `b`,

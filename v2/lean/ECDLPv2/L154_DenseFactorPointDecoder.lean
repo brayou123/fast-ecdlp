@@ -20,8 +20,10 @@ open WeierstrassCurve WeierstrassCurve.Affine
 variable {p : Nat} [Fact p.Prime]
 
 /-- Keep the affine carrier definitionally identical to the one fixed by L148. -/
-local instance instL154FieldCommRing : CommRing (ZMod p) :=
-  (ZMod.instField p).toCommRing
+/-- Match L148's canonical ZMod ring structure without pulling in Field-only
+    proof dependencies merely to form an affine point. -/
+local instance instL154ZModCommRing : CommRing (ZMod p) :=
+  ZMod.commRing p
 
 /-- The exact factor-point subtype used by L148's five-factor decomposition. -/
 abbrev FactorPoint (a b : Nat) :=
@@ -45,10 +47,33 @@ def slotToFactorPoint (a b B : Nat)
       let hcurve : r.val ^ 2 = ECDLPv2.L152.curveRhs p a b x := by
         have hr := (ECDLPv2.L151.square_mod_iff p r.val z).1 r.property.1
         simpa [z] using hr
-      let hN : (ECDLP.L43.shortW (a : ZMod p) (b : ZMod p)).Nonsingular x r.val :=
-        (ECDLP.L43.shortW_nonsing hchar (a : ZMod p) (b : ZMod p)
-          hdisc x r.val).2 (by
-            simpa [ECDLPv2.L152.curveRhs] using hcurve)
+      -- Work directly with the generic CommRing-level Weierstrass criterion.
+      -- L43.shortW_nonsing is stated under [Field], which needlessly imports
+      -- the prime-field inverse instance into this otherwise executable path.
+      let W : WeierstrassCurve (ZMod p) :=
+        ECDLPv2.L148.shortCurve p a b
+      have hWDelta : W.Δ = -16 * ECDLP.L43.disc
+          (a : ZMod p) (b : ZMod p) := by
+        simp only [W, ECDLPv2.L148.shortCurve, WeierstrassCurve.Δ,
+          WeierstrassCurve.b₂, WeierstrassCurve.b₄,
+          WeierstrassCurve.b₆, WeierstrassCurve.b₈,
+          ECDLP.L43.disc]
+        ring
+      have h2 : (2 : ZMod p) ≠ 0 := Ring.two_ne_zero hchar
+      have h16 : (-16 : ZMod p) ≠ 0 := by
+        have h16' : (16 : ZMod p) ≠ 0 := by
+          rw [show (16 : ZMod p) = (2 : ZMod p) ^ 4 by norm_num]
+          exact pow_ne_zero 4 h2
+        exact neg_ne_zero.mpr h16'
+      have hWDeltaNe : W.Δ ≠ 0 := by
+        rw [hWDelta]
+        exact mul_ne_zero h16 hdisc
+      have hEq : W.toAffine.Equation x r.val := by
+        rw [W.toAffine.equation_iff]
+        simpa [W, ECDLPv2.L148.shortCurve,
+          ECDLPv2.L152.curveRhs] using hcurve
+      let hN : W.toAffine.Nonsingular x r.val :=
+        (W.toAffine.equation_iff_nonsingular_of_Δ_ne_zero hWDeltaNe).1 hEq
       let P : (ECDLPv2.L148.shortCurve p a b).toAffine.Point :=
         Point.some x r.val hN
       have hxval : x.val < B := by
