@@ -6,6 +6,7 @@ import ECDLPv2.L151_SecpFactorBaseRoot
 import ECDLPv2.L152_SecpFactorSlotDecoder
 import ECDLPv2.L153_SecpValidSlotIndex
 import ECDLPv2.L154_DenseFactorPointDecoder
+import ECDLPv2.L155_PaddedFactorSlotOracle
 import ECDLPv2.L135_RamanujanPointwise
 import ECDLPv2.L136_RamanujanHeatDescent
 import ECDLPv2.L137_MultiPointFayDescent
