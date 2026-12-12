@@ -1,3 +1,4 @@
+import Init.Data.Nat.PowMod
 import ECDLPv2.L150_CodedFactorBaseOracle
 
 /-!
@@ -17,14 +18,14 @@ namespace ECDLPv2.L151
 
 /-- The deterministic square-root candidate, computed in `Nat` modulo `p`. -/
 def rootCandidate (p : Nat) (z : ZMod p) : ZMod p :=
-  ((z.val ^ ((p + 1) / 4) % p : Nat) : ZMod p)
+  ((Nat.powMod z.val ((p + 1) / 4) p : Nat) : ZMod p)
 
 /-- In a prime field, the natural modular implementation agrees with the
     usual exponentiation in `ZMod p`. -/
 theorem rootCandidate_eq_pow (p : Nat) [Fact p.Prime] (z : ZMod p) :
     rootCandidate p z = z ^ ((p + 1) / 4) := by
   unfold rootCandidate
-  rw [ZMod.natCast_mod, Nat.cast_pow, ZMod.natCast_zmod_val]
+  rw [Nat.powMod_def, ZMod.natCast_mod, Nat.cast_pow, ZMod.natCast_zmod_val]
 
 /-- If `z` is a square and `p = 3 mod 4`, the candidate is a square root. -/
 theorem rootCandidate_sq_of_square (p : Nat) [Fact p.Prime]
