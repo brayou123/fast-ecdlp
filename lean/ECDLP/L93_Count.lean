@@ -18,6 +18,7 @@ open Finset ECDLP.L30 ECDLP.L44 ECDLP.L34 ECDLP.L35 ECDLP.L38 ECDLP.L54 ECDLP.L5
 /-- the body of `strings` as a function of the residues -/
 def G (m p : ℕ) (hp : p.Prime) (a b xR yR : ZMod p) (π : List Bool) : Set (List Bool) :=
   haveI := Fact.mk hp
+  letI : CommRing (ZMod p) := (ZMod.instField p).toCommRing
   let W : WeierstrassCurve (ZMod p) := ⟨0, 0, 0, a, b⟩
   let B := sInf {B | p ≤ B ^ m}
   let xy : W.toAffine.Point → ZMod p × ZMod p := fun P => match P with | .zero => (0, 0) | .some x y _ => (x, y)
