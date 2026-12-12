@@ -8,7 +8,9 @@ namespace ECDLP.L92
 open ECDLP ECDLP.L61 ECDLP.L70
 
 section pts
-variable {p : ℕ} [Fact p.Prime] (W : WeierstrassCurve (ZMod p))
+variable {p : ℕ} [Fact p.Prime]
+local instance instCommRingZMod : CommRing (ZMod p) := (ZMod.instField p).toCommRing
+variable (W : WeierstrassCurve (ZMod p))
 
 /-- a point is determined by its `x`-value and its sign bit -/
 def encP (P : W.toAffine.Point) : ℕ × Bool := ((xyP W P).1.val, decide ((p - 1) / 2 < (xyP W P).2.val))
@@ -62,7 +64,8 @@ end pts
 
 theorem count_le (n p : ℕ) (hp : p.Prime) (A Bc X Y : ZMod p) (π : List Bool) :
     (SO (n + 1) p hp A Bc X Y π).ncard ≤ (sInf {B | p ≤ B ^ (n + 1)} * 2) ^ n := by
-  haveI := Fact.mk hp
+  haveI : Fact p.Prime := Fact.mk hp
+  haveI : CommRing (ZMod p) := (ZMod.instField p).toCommRing
   set B := sInf {B | p ≤ B ^ (n + 1)} with hB
   set W : WeierstrassCurve (ZMod p) := ⟨0, 0, 0, A, Bc⟩ with hW
   have ha1 : W.a₁ = 0 := rfl

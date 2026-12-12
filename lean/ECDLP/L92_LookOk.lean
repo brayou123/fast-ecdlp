@@ -7,10 +7,21 @@ noncomputable section
 namespace ECDLP.L92
 open ECDLP ECDLP.L61 ECDLP.L51 ECDLP.L65 ECDLP.L70 ECDLP.L80 Factoring.Aux Factoring.Aux.Copied Factoring.Aux.Copied.PLib
 
-/-- the coordinates of a point (`(0,0)` for the point at infinity), as in `strings` -/
-def xyP {p : ℕ} (W : WeierstrassCurve (ZMod p)) : W.toAffine.Point → ZMod p × ZMod p
+section pointCoordinates
+variable {p : ℕ} [Fact p.Prime]
+local instance instCommRingZMod : CommRing (ZMod p) := (ZMod.instField p).toCommRing
+
+/-- The coordinates of a point (`(0,0)` for infinity), using the same prime-field
+ring structure as `strings`. -/
+def xyP (W : WeierstrassCurve (ZMod p)) : W.toAffine.Point → ZMod p × ZMod p
   | .zero => (0, 0)
   | .some x y _ => (x, y)
+
+/-- Under the prime-field instance, `xyP` is definitionally the canonical L30 map. -/
+theorem xyP_eq_coord (W : WeierstrassCurve (ZMod p)) (P : W.toAffine.Point) :
+    xyP W P = ECDLP.L30.coord W.toAffine P := by
+  cases P <;> rfl
+end pointCoordinates
 
 /-- The point-coordinate helper agrees with the canonical L30 coordinate map. -/
 theorem xyP_eq_coord {p : ℕ} (W : WeierstrassCurve (ZMod p))
