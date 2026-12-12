@@ -25,6 +25,7 @@ on:
       - "v2/lean/ECDLPv2/L153_SecpValidSlotIndex.lean"
       - "v2/lean/ECDLPv2/L154_DenseFactorPointDecoder.lean"
       - "v2/lean/ECDLPv2/L155_PaddedFactorSlotOracle.lean"
+      - "v2/lean/ECDLPv2/L156_CountEngineAxiomAudit.lean"
       - "lean/ECDLP/L30_Chain.lean"
       - "lean/ECDLP/L35_Challenge.lean"
       - "v2/lean/ECDLPv2/L109_CountChallenge.lean"
@@ -56,6 +57,7 @@ on:
       - "v2/lean/ECDLPv2/L153_SecpValidSlotIndex.lean"
       - "v2/lean/ECDLPv2/L154_DenseFactorPointDecoder.lean"
       - "v2/lean/ECDLPv2/L155_PaddedFactorSlotOracle.lean"
+      - "v2/lean/ECDLPv2/L156_CountEngineAxiomAudit.lean"
       - "lean/ECDLP/L30_Chain.lean"
       - "lean/ECDLP/L35_Challenge.lean"
       - "v2/lean/ECDLPv2/L109_CountChallenge.lean"
@@ -117,8 +119,27 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          lake build ECDLPv2.L134_CountOracleCore ECDLPv2.L135_RamanujanPointwise ECDLPv2.L136_RamanujanHeatDescent ECDLPv2.L137_MultiPointFayDescent ECDLPv2.L138_SecpCMFrobenius ECDLPv2.L139_SecpCMPolylogResidue ECDLPv2.L140_SecpPolylogNetScalarLaw ECDLPv2.L141_SecpFrobeniusOddIsogeny ECDLPv2.L142_SecpCMZeroLattice ECDLPv2.L143_SecpCMKernelShiftRecurrence ECDLPv2.L144_SecpCMBalancedRecurrence ECDLPv2.L145_SecpCMNormContraction ECDLPv2.L146_SecpCMKernelBarrier ECDLPv2.L147_SemaevPrefixCountBridge ECDLPv2.L148_SemaevOracleFoundations ECDLPv2.L150_CodedFactorBaseOracle ECDLPv2.L151_SecpFactorBaseRoot ECDLPv2.L152_SecpFactorSlotDecoder ECDLPv2.L153_SecpValidSlotIndex ECDLPv2.L154_DenseFactorPointDecoder ECDLPv2.L155_PaddedFactorSlotOracle
+          lake build ECDLPv2.L134_CountOracleCore ECDLPv2.L135_RamanujanPointwise ECDLPv2.L136_RamanujanHeatDescent ECDLPv2.L137_MultiPointFayDescent ECDLPv2.L138_SecpCMFrobenius ECDLPv2.L139_SecpCMPolylogResidue ECDLPv2.L140_SecpPolylogNetScalarLaw ECDLPv2.L141_SecpFrobeniusOddIsogeny ECDLPv2.L142_SecpCMZeroLattice ECDLPv2.L143_SecpCMKernelShiftRecurrence ECDLPv2.L144_SecpCMBalancedRecurrence ECDLPv2.L145_SecpCMNormContraction ECDLPv2.L146_SecpCMKernelBarrier ECDLPv2.L147_SemaevPrefixCountBridge ECDLPv2.L148_SemaevOracleFoundations ECDLPv2.L150_CodedFactorBaseOracle ECDLPv2.L151_SecpFactorBaseRoot ECDLPv2.L152_SecpFactorSlotDecoder ECDLPv2.L153_SecpValidSlotIndex ECDLPv2.L154_DenseFactorPointDecoder ECDLPv2.L155_PaddedFactorSlotOracle ECDLPv2.L156_CountEngineAxiomAudit
           lake env lean ResearchVerify.lean | tee "$RUNNER_TEMP/research-axioms.log"
+          lake env lean ECDLPv2/L156_CountEngineAxiomAudit.lean | tee "$RUNNER_TEMP/count-engine-axioms.log"
+          if grep -E "sorryAx|Lean\.ofReduceBool" "$RUNNER_TEMP/count-engine-axioms.log"; then
+            echo "Unexpected non-standard axiom in the L132 count-engine audit." >&2
+            exit 1
+          fi
+          for declaration in \
+            ECDLP.L132.countingRate_all \
+            ECDLP.L132.cntOra_spec \
+            ECDLP.L132.cntBr_spec \
+            ECDLP.L132.cc_spec \
+            ECDLP.L115.cntTop_out \
+            ECDLP.L109.count_eq_Zc \
+            ECDLP.L109.engine_value_mod_real \
+            ECDLP.L109.real_residue             ECDLP.L156.m5_40bit_queries_are_short; do
+            if ! grep -Fq "'$declaration'" "$RUNNER_TEMP/count-engine-axioms.log"; then
+              echo "Missing axiom report for $declaration" >&2
+              exit 1
+            fi
+          done
           if grep -E "sorryAx|Lean\.ofReduceBool" "$RUNNER_TEMP/research-axioms.log"; then
             echo "Unexpected non-standard axiom in a research theorem." >&2
             exit 1
