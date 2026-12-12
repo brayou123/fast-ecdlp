@@ -207,7 +207,7 @@ theorem dec_to_padded_labels
     intro i
     have hi := hmem.1 i
     have hx : ECDLPv2.L148.affineX (ECDLPv2.L148.shortCurve p a b) (P i) =
-        (ECDLP.L30.coord (ECDLPv2.L148.shortCurve p a b).toAffine (P i)).1 := by
+        ECDLP.L43.xco (ECDLPv2.L148.shortCurve p a b).toAffine (P i) := by
       cases P i <;> rfl
     exact ⟨hi.1, by rw [hx]; exact hi.2⟩
   exact decomposition_to_padded_labels p a b hchar hdisc hp4 hBpos
