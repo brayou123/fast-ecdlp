@@ -18,11 +18,7 @@ if needed by a proof-only bridge, belongs in a separate noncomputable layer.
 
 namespace ECDLPv2.L154
 
-variable {p : Nat} [Fact p.Prime]
-
-/-- Use ZMod's canonical commutative-ring parent. -/
-local instance instL154ZModCommRing : CommRing (ZMod p) :=
-  ZMod.commRing p
+variable {p : Nat}
 
 /-- Executable affine-coordinate data for one factor-base point.
 
