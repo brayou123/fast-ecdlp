@@ -17,7 +17,7 @@ open Finset ECDLP.L30 ECDLP.L44 ECDLP.L34 ECDLP.L35 ECDLP.L38 ECDLP.L54 ECDLP.L5
 
 /-- the body of `strings` as a function of the residues -/
 def G (m p : ℕ) (hp : p.Prime) (a b xR yR : ZMod p) (π : List Bool) : Set (List Bool) :=
-  haveI := Fact.mk hp
+  letI : Fact p.Prime := Fact.mk hp
   letI : CommRing (ZMod p) := (ZMod.instField p).toCommRing
   let W : WeierstrassCurve (ZMod p) := ⟨0, 0, 0, a, b⟩
   let B := sInf {B | p ≤ B ^ m}
@@ -26,14 +26,15 @@ def G (m p : ℕ) (hp : p.Prime) (a b xR yR : ZMod p) (π : List Bool) : Set (Li
     (List.range (Nat.size B)).reverse.map (fun j => (xy (P i)).1.val.testBit j) ++
       [decide ((p - 1) / 2 < (xy (P i)).2.val)]).flatten
   {s | W.Δ ≠ 0 ∧ ∃ P : Fin m → W.toAffine.Point, str P = s ∧ π <+: s ∧
-    (∀ i, P i ≠ 0 ∧ (xy (P i)).1.val < B) ∧
+    (∀ i, P i ≠ 0 ∧ (ECDLP.L30.coord W.toAffine (P i)).1.val < B) ∧
     (∀ k : Fin m, 0 < k.val → let S := ((List.ofFn P).take k).sum
-      S ≠ 0 ∧ (xy S).1 ≠ (xy (P k)).1) ∧
-    (List.ofFn P).sum ≠ 0 ∧ xy (List.ofFn P).sum = (xR, yR)}
+      S ≠ 0 ∧ (ECDLP.L30.coord W.toAffine S).1 ≠ (ECDLP.L30.coord W.toAffine (P k)).1) ∧
+    (List.ofFn P).sum ≠ 0 ∧ ECDLP.L30.coord W.toAffine (List.ofFn P).sum = (xR, yR)}
 
 theorem strings_eq_G (m p a b xR yR : ℕ) (π : List Bool) (hp : p.Prime) :
     strings m (p, a, b, xR, yR, π) = G m p hp (a : ZMod p) (b : ZMod p) (xR : ZMod p) (yR : ZMod p) π := by
   simp only [strings, dif_pos hp]
+  unfold G
   rfl
 
 theorem strings_red (m p a b xR yR : ℕ) (τ : List Bool) :

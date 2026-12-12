@@ -14,26 +14,29 @@ def xyP {p : ℕ} (W : WeierstrassCurve (ZMod p)) : W.toAffine.Point → ZMod p 
 
 /-- `strings` with the curve data given as `ZMod p` values -/
 def SO (m p : ℕ) (hp : p.Prime) (A Bc X Y : ZMod p) (π : List Bool) : Set (List Bool) :=
-  haveI := Fact.mk hp
+  letI : Fact p.Prime := Fact.mk hp
   letI : CommRing (ZMod p) := (ZMod.instField p).toCommRing
   let W : WeierstrassCurve (ZMod p) := ⟨0, 0, 0, A, Bc⟩
   let B := sInf {B | p ≤ B ^ m}
-  let xy : W.toAffine.Point → ZMod p × ZMod p := xyP W
+  let xy : W.toAffine.Point → ZMod p × ZMod p := fun P =>
+    match P with | .zero => (0, 0) | .some x y _ => (x, y)
   let str (P : Fin m → W.toAffine.Point) : List Bool := (List.ofFn fun i =>
     (List.range (Nat.size B)).reverse.map (fun j => (xy (P i)).1.val.testBit j) ++
       [decide ((p - 1) / 2 < (xy (P i)).2.val)]).flatten
   {s | W.Δ ≠ 0 ∧ ∃ P : Fin m → W.toAffine.Point, str P = s ∧ π <+: s ∧
-    (∀ i, P i ≠ 0 ∧ (xy (P i)).1.val < B) ∧
+    (∀ i, P i ≠ 0 ∧ (ECDLP.L30.coord W.toAffine (P i)).1.val < B) ∧
     (∀ k : Fin m, 0 < k.val → let S := ((List.ofFn P).take k).sum
-      S ≠ 0 ∧ (xy S).1 ≠ (xy (P k)).1) ∧
-    (List.ofFn P).sum ≠ 0 ∧ xy (List.ofFn P).sum = (X, Y)}
+      S ≠ 0 ∧ (ECDLP.L30.coord W.toAffine S).1 ≠ (ECDLP.L30.coord W.toAffine (P k)).1) ∧
+    (List.ofFn P).sum ≠ 0 ∧ ECDLP.L30.coord W.toAffine (List.ofFn P).sum = (X, Y)}
 
 theorem strings_eq_SO (m p a b x y : ℕ) (π : List Bool) :
     ECDLP.strings m (p, a, b, x, y, π) =
       if hp : p.Prime then SO m p hp (a : ZMod p) (b : ZMod p) (x : ZMod p) (y : ZMod p) π else ∅ := by
   unfold ECDLP.strings
   by_cases hp : p.Prime
-  · simp only [dif_pos hp]; rfl
+  · simp only [dif_pos hp]
+    unfold SO
+    rfl
   · simp only [dif_neg hp]
 
 theorem strings_red (m p a b x y : ℕ) (π : List Bool) :
