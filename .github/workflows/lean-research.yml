@@ -28,6 +28,7 @@ on:
       - "v2/lean/ECDLPv2/L156_CountEngineAxiomAudit.lean"
       - "lean/ECDLP/L30_Chain.lean"
       - "lean/ECDLP/L35_Challenge.lean"
+      - "lean/ECDLP/L70_Good.lean"
       - "v2/lean/ECDLPv2/L109_CountChallenge.lean"
       - "v2/lean/ResearchVerify.lean"
       - "v2/lean/lean-toolchain"
@@ -60,6 +61,7 @@ on:
       - "v2/lean/ECDLPv2/L156_CountEngineAxiomAudit.lean"
       - "lean/ECDLP/L30_Chain.lean"
       - "lean/ECDLP/L35_Challenge.lean"
+      - "lean/ECDLP/L70_Good.lean"
       - "v2/lean/ECDLPv2/L109_CountChallenge.lean"
       - "v2/lean/ResearchVerify.lean"
       - "v2/lean/lean-toolchain"
@@ -134,7 +136,8 @@ jobs:
             ECDLP.L115.cntTop_out \
             ECDLP.L109.count_eq_Zc \
             ECDLP.L109.engine_value_mod_real \
-            ECDLP.L109.real_residue             ECDLP.L156.m5_40bit_queries_are_short; do
+            ECDLP.L109.real_residue \
+            ECDLP.L156.m5_40bit_queries_are_short; do
             if ! grep -Fq "'$declaration'" "$RUNNER_TEMP/count-engine-axioms.log"; then
               echo "Missing axiom report for $declaration" >&2
               exit 1

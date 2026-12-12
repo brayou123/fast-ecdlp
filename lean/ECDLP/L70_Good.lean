@@ -46,7 +46,6 @@ theorem Zc_pos_good (m : ℕ) (x : Inst) (τ : List Bool) (h : 0 < Zc m x τ) : 
       cases S with
       | zero => exact absurd rfl hsum
       | some x' y' hn =>
-          simp only at hxy
           obtain ⟨h1, h2⟩ := Prod.mk.inj hxy
           have e1 : x' = (xR : ZMod p) := h1
           have e2 : y' = (yR : ZMod p) := h2
