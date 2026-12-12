@@ -8,9 +8,8 @@ namespace ECDLP.L92
 open ECDLP ECDLP.L61 ECDLP.L70
 
 section pts
-/-- Reuse the exact prime-field instance declared by L92_LookOk. -/
-attribute [local instance] ECDLP.L92.instCommRingZMod
 variable {p : ℕ} [Fact p.Prime]
+local instance instCommRingZModReuse : CommRing (ZMod p) := ECDLP.L92.instCommRingZMod
 variable (W : WeierstrassCurve (ZMod p))
 
 /-- a point is determined by its `x`-value and its sign bit -/
@@ -66,6 +65,7 @@ end pts
 theorem count_le (n p : ℕ) (hp : p.Prime) (A Bc X Y : ZMod p) (π : List Bool) :
     (SO (n + 1) p hp A Bc X Y π).ncard ≤ (sInf {B | p ≤ B ^ (n + 1)} * 2) ^ n := by
   haveI : Fact p.Prime := Fact.mk hp
+  haveI : CommRing (ZMod p) := ECDLP.L92.instCommRingZMod
   set B := sInf {B | p ≤ B ^ (n + 1)} with hB
   set W : WeierstrassCurve (ZMod p) := ⟨0, 0, 0, A, Bc⟩ with hW
   have ha1 : W.a₁ = 0 := rfl
@@ -99,9 +99,11 @@ theorem count_le (n p : ℕ) (hp : p.Prime) (A Bc X Y : ZMod p) (π : List Bool)
       _ = T.card := Set.ncard_coe_finset T
   have hTc : T.card = (B * 2) ^ n := by
     simp [T, Fintype.card_piFinset]
+  let xy : W.toAffine.Point → ZMod p × ZMod p := fun P =>
+    match P with | .zero => (0, 0) | .some x y _ => (x, y)
   let str : (Fin (n + 1) → W.toAffine.Point) → List Bool := fun P => (List.ofFn fun i =>
-    (List.range (Nat.size B)).reverse.map (fun j => (xyP W (P i)).1.val.testBit j) ++
-      [decide ((p - 1) / 2 < (xyP W (P i)).2.val)]).flatten
+    (List.range (Nat.size B)).reverse.map (fun j => (xy (P i)).1.val.testBit j) ++
+      [decide ((p - 1) / 2 < (xy (P i)).2.val)]).flatten
   have hsub : SO (n + 1) p hp A Bc X Y π ⊆ str '' V := by
     intro s hs
     obtain ⟨-, P, hPs, -, h1, -, h3, h4⟩ := hs
