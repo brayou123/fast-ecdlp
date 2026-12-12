@@ -27,7 +27,7 @@ end pointCoordinates
 /-- `strings` with the curve data given as `ZMod p` values -/
 def SO (m p : ℕ) (hp : p.Prime) (A Bc X Y : ZMod p) (π : List Bool) : Set (List Bool) :=
   letI : Fact p.Prime := Fact.mk hp
-  letI : CommRing (ZMod p) := (ZMod.instField p).toCommRing
+  letI : CommRing (ZMod p) := ECDLP.L92.instCommRingZMod
   let W : WeierstrassCurve (ZMod p) := ⟨0, 0, 0, A, Bc⟩
   let B := sInf {B | p ≤ B ^ m}
   let xy : W.toAffine.Point → ZMod p × ZMod p := fun P =>

@@ -40,7 +40,7 @@ theorem SO_one (p : ℕ) (hp : p.Prime) (A Bc X Y : ZMod p) (π : List Bool)
         simp only [ECDLP.L30.coord, Prod.mk.injEq] at hxy
         obtain ⟨rfl, rfl⟩ := hxy
         have hstr : s = bitsR p x.val y.val := by
-          rw [← hP]; simp [bitsR, List.ofFn_succ, xyP]; exact decide_eq_decide.2 Iff.rfl
+          rw [← hP]; simp [bitsR, List.ofFn_succ]
         subst hstr
         simp [hπ]
   · intro h
@@ -48,7 +48,7 @@ theorem SO_one (p : ℕ) (hp : p.Prime) (A Bc X Y : ZMod p) (π : List Bool)
     · have hs : s = bitsR p X.val Y.val := by simpa using h
       subst hs
       refine ⟨hΔ, fun _ => Point.some X Y hns, ?_, hpre, ?_, ?_, ?_, ?_⟩
-      · simp [bitsR, List.ofFn_succ, xyP]
+      · simp [bitsR, List.ofFn_succ]
       · intro i; refine ⟨by simp, ?_⟩
         simp only [ECDLP.L30.coord]; have := ZMod.val_lt X; simpa using this
       · intro k hk; exact absurd k.2 (by omega)
