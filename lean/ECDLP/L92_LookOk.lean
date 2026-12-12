@@ -23,11 +23,6 @@ theorem xyP_eq_coord (W : WeierstrassCurve (ZMod p)) (P : W.toAffine.Point) :
   cases P <;> rfl
 end pointCoordinates
 
-/-- The point-coordinate helper agrees with the canonical L30 coordinate map. -/
-theorem xyP_eq_coord {p : ℕ} (W : WeierstrassCurve (ZMod p))
-    (P : W.toAffine.Point) :
-    xyP W P = ECDLP.L30.coord W.toAffine P := by
-  cases P <;> rfl
 
 /-- `strings` with the curve data given as `ZMod p` values -/
 def SO (m p : ℕ) (hp : p.Prime) (A Bc X Y : ZMod p) (π : List Bool) : Set (List Bool) :=
