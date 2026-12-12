@@ -32,11 +32,13 @@ local instance instL154ZModCommRing : CommRing (ZMod p) :=
 Mathlib nonsingularity proof field and requires no classical point choice.
 -/
 structure FactorPointData (a b : Nat) where
-  x : ZMod p
+  /-- Canonical natural representative of the x-coordinate. -/
+  x : Nat
   y : ZMod p
-  xBound : x.val < ECDLPv2.L148.boxBound p
+  xBound : x < ECDLPv2.L148.boxBound p
   curveSquare :
-    y.val ^ 2 % p = (ECDLPv2.L152.curveRhs p a b x).val
+    y.val ^ 2 % p =
+      (ECDLPv2.L152.curveRhs p a b (x : ZMod p)).val
   sign : Bool
   signCert : ECDLPv2.L151.highYBit p y = sign
 
@@ -52,22 +54,18 @@ certificates directly.  `hB` identifies the slot width with L148's bound.
 def slotToFactorPoint (a b B : Nat)
     (hB : B = ECDLPv2.L148.boxBound p)
     (i : Fin (2 * B)) : Option (FactorPoint (p := p) a b) := by
-  let x : ZMod p := (ECDLPv2.L152.slotX B i : ZMod p)
-  let z : ZMod p := ECDLPv2.L152.curveRhs p a b x
+  let x : Nat := ECDLPv2.L152.slotX B i
+  let z : ZMod p := ECDLPv2.L152.curveRhs p a b (x : ZMod p)
   exact (ECDLPv2.L151.decodeRoot p z (ECDLPv2.L152.slotSign B i)).map
     (fun (r : {y : ZMod p //
       y.val ^ 2 % p = z.val ∧
       ECDLPv2.L151.highYBit p y = ECDLPv2.L152.slotSign B i}) =>
       let y : ZMod p := r.val
-      have hxval : x.val < B := by
-        dsimp [x]
-        rw [ZMod.val_natCast]
-        exact Nat.lt_of_le_of_lt (Nat.mod_le _ _)
-          (ECDLPv2.L152.slotX_lt B i)
-      have hxbox : x.val < ECDLPv2.L148.boxBound p := by
-        simpa [hB] using hxval
+      have hxbox : x < ECDLPv2.L148.boxBound p := by
+        simpa [x, hB] using ECDLPv2.L152.slotX_lt B i
       have hcurve :
-          y.val ^ 2 % p = (ECDLPv2.L152.curveRhs p a b x).val := by
+          y.val ^ 2 % p =
+            (ECDLPv2.L152.curveRhs p a b (x : ZMod p)).val := by
         simpa [y, z] using r.property.1
       ⟨x, y, hxbox, hcurve, ECDLPv2.L152.slotSign B i,
         r.property.2⟩)
@@ -103,8 +101,9 @@ theorem denseFactorPoint_mem (a b B : Nat)
     (hB : B = ECDLPv2.L148.boxBound p)
     (j : Fin (ECDLPv2.L153.validSlotValues p a b B).length) :
     let q := denseFactorPoint a b B hB j
-    q.x.val < ECDLPv2.L148.boxBound p ∧
-      q.y.val ^ 2 % p = (ECDLPv2.L152.curveRhs p a b q.x).val ∧
+    q.x < ECDLPv2.L148.boxBound p ∧
+      q.y.val ^ 2 % p =
+        (ECDLPv2.L152.curveRhs p a b (q.x : ZMod p)).val ∧
       ECDLPv2.L151.highYBit p q.y = q.sign := by
   exact ⟨(denseFactorPoint a b B hB j).xBound,
     (denseFactorPoint a b B hB j).curveSquare,
