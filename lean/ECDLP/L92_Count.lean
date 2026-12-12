@@ -102,7 +102,15 @@ theorem count_le (n p : ℕ) (hp : p.Prime) (A Bc X Y : ZMod p) (π : List Bool)
   have hsub : SO (n + 1) p hp A Bc X Y π ⊆ str '' V := by
     intro s hs
     obtain ⟨-, P, hPs, -, h1, -, h3, h4⟩ := hs
-    exact ⟨P, ⟨h1, h3, h4⟩, hPs⟩
+    have h1xy : ∀ i, P i ≠ 0 ∧ (xyP W (P i)).1.val < B := by
+      intro i
+      refine ⟨(h1 i).1, ?_⟩
+      rw [xyP_eq_coord W (P i)]
+      exact (h1 i).2
+    have h4xy : xyP W (List.ofFn P).sum = (X, Y) := by
+      rw [xyP_eq_coord W (List.ofFn P).sum]
+      exact h4
+    exact ⟨P, ⟨h1xy, h3, h4xy⟩, hPs⟩
   calc (SO (n + 1) p hp A Bc X Y π).ncard ≤ (str '' V).ncard := Set.ncard_le_ncard hsub (hVfin.image _)
     _ ≤ V.ncard := Set.ncard_image_le hVfin
     _ ≤ (B * 2) ^ n := by rw [← hTc]; exact h1

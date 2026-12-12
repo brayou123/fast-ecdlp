@@ -12,6 +12,12 @@ def xyP {p : ℕ} (W : WeierstrassCurve (ZMod p)) : W.toAffine.Point → ZMod p 
   | .zero => (0, 0)
   | .some x y _ => (x, y)
 
+/-- The point-coordinate helper agrees with the canonical L30 coordinate map. -/
+theorem xyP_eq_coord {p : ℕ} (W : WeierstrassCurve (ZMod p))
+    (P : W.toAffine.Point) :
+    xyP W P = ECDLP.L30.coord W.toAffine P := by
+  cases P <;> rfl
+
 /-- `strings` with the curve data given as `ZMod p` values -/
 def SO (m p : ℕ) (hp : p.Prime) (A Bc X Y : ZMod p) (π : List Bool) : Set (List Bool) :=
   letI : Fact p.Prime := Fact.mk hp
