@@ -7,10 +7,8 @@ noncomputable section
 namespace ECDLP.L92
 open ECDLP ECDLP.L61 ECDLP.L70
 
-attribute [local instance] ECDLP.L92.instCommRingZMod
-
 section pts
-variable {p : ℕ} [Fact p.Prime]
+variable {p : ℕ} [Fact p.Prime] [CommRing (ZMod p)]
 variable (W : WeierstrassCurve (ZMod p))
 
 /-- a point is determined by its `x`-value and its sign bit -/
@@ -65,7 +63,8 @@ end pts
 
 theorem count_le (n p : ℕ) (hp : p.Prime) (A Bc X Y : ZMod p) (π : List Bool) :
     (SO (n + 1) p hp A Bc X Y π).ncard ≤ (sInf {B | p ≤ B ^ (n + 1)} * 2) ^ n := by
-  haveI : Fact p.Prime := Fact.mk hp
+  letI : Fact p.Prime := Fact.mk hp
+  letI : CommRing (ZMod p) := (ZMod.instField p).toCommRing
   set B := sInf {B | p ≤ B ^ (n + 1)} with hB
   set W : WeierstrassCurve (ZMod p) := ⟨0, 0, 0, A, Bc⟩ with hW
   have ha1 : W.a₁ = 0 := rfl
