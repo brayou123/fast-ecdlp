@@ -23,11 +23,12 @@ theorem xyP_eq_coord (W : WeierstrassCurve (ZMod p)) (P : W.toAffine.Point) :
   cases P <;> rfl
 end pointCoordinates
 
+-- Keep SO on the same named CommRing instance used by xyP and L92_Count.
+attribute [local instance] ECDLP.L92.instCommRingZMod
 
 /-- `strings` with the curve data given as `ZMod p` values -/
 def SO (m p : ℕ) (hp : p.Prime) (A Bc X Y : ZMod p) (π : List Bool) : Set (List Bool) :=
   letI : Fact p.Prime := Fact.mk hp
-  letI : CommRing (ZMod p) := ECDLP.L92.instCommRingZMod
   let W : WeierstrassCurve (ZMod p) := ⟨0, 0, 0, A, Bc⟩
   let B := sInf {B | p ≤ B ^ m}
   let xy : W.toAffine.Point → ZMod p × ZMod p := fun P =>
