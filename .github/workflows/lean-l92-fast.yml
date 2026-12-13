@@ -1,0 +1,56 @@
+name: Lean L92 fast check
+
+on:
+  push:
+    branches: ["main", "research/**"]
+    paths:
+      - "lean/ECDLP/L92_LookOk.lean"
+      - "lean/ECDLP/L92_Count.lean"
+      - "lean/ECDLP/L102_Str.lean"
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "lean/ECDLP/L92_LookOk.lean"
+      - "lean/ECDLP/L92_Count.lean"
+      - "lean/ECDLP/L102_Str.lean"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-l92:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: lean
+          build: false
+          use-mathlib-cache: true
+          use-github-cache: false
+
+      - name: Restore project build artifacts
+        id: project-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake/build
+          key: ${{ runner.os }}-${{ runner.arch }}-lean-l92-${{ hashFiles('lean/lean-toolchain', 'lean/lake-manifest.json') }}-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-lean-l92-${{ hashFiles('lean/lean-toolchain', 'lean/lake-manifest.json') }}-
+
+      - name: Build only the affected L92/L102 modules
+        id: l92-build
+        working-directory: lean
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake build ECDLP.L92_LookOk ECDLP.L92_Count ECDLP.L102_Str
+
+      - name: Save project build artifacts
+        if: steps.l92-build.outcome == 'success' && steps.project-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: lean/.lake/build
+          key: ${{ runner.os }}-${{ runner.arch }}-lean-l92-${{ hashFiles('lean/lean-toolchain', 'lean/lake-manifest.json') }}-${{ github.sha }}

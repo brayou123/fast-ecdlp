@@ -8,10 +8,10 @@ namespace ECDLP.L92
 open ECDLP ECDLP.L61 ECDLP.L51 ECDLP.L65 ECDLP.L70 ECDLP.L80 Factoring.Aux Factoring.Aux.Copied Factoring.Aux.Copied.PLib
 
 section pointCoordinates
-variable {p : ℕ} [Fact p.Prime] [CommRing (ZMod p)]
+variable {p : ℕ} [Fact p.Prime] [Field (ZMod p)]
 
-/-- The coordinates of a point (`(0,0)` for infinity), using the same prime-field
-ring structure as `strings`. -/
+/-- The coordinates of a point (`(0,0)` for infinity), using the canonical
+field-derived ring structure shared with `L30.coord`. -/
 def xyP (W : WeierstrassCurve (ZMod p)) : W.toAffine.Point → ZMod p × ZMod p
   | .zero => (0, 0)
   | .some x y _ => (x, y)
@@ -25,7 +25,6 @@ end pointCoordinates
 /-- `strings` with the curve data given as `ZMod p` values -/
 def SO (m p : ℕ) (hp : p.Prime) (A Bc X Y : ZMod p) (π : List Bool) : Set (List Bool) :=
   letI : Fact p.Prime := Fact.mk hp
-  letI : CommRing (ZMod p) := (ZMod.instField p).toCommRing
   let W : WeierstrassCurve (ZMod p) := ⟨0, 0, 0, A, Bc⟩
   let B := sInf {B | p ≤ B ^ m}
   let xy : W.toAffine.Point → ZMod p × ZMod p := fun P =>
