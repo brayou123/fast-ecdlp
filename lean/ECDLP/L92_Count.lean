@@ -64,6 +64,7 @@ end pts
 theorem count_le (n p : ℕ) (hp : p.Prime) (A Bc X Y : ZMod p) (π : List Bool) :
     (SO (n + 1) p hp A Bc X Y π).ncard ≤ (sInf {B | p ≤ B ^ (n + 1)} * 2) ^ n := by
   letI : Fact p.Prime := Fact.mk hp
+  letI : CommRing (ZMod p) := (ZMod.instField p).toCommRing
   set B := sInf {B | p ≤ B ^ (n + 1)} with hB
   set W : WeierstrassCurve (ZMod p) := ⟨0, 0, 0, A, Bc⟩ with hW
   have ha1 : W.a₁ = 0 := rfl
