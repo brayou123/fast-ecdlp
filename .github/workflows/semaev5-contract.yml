@@ -1,0 +1,108 @@
+name: Semaev-5 Lean contract (isolated)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "v2/lean/ECDLPv2/L157_Semaev5_AlgorithmContract.lean"
+      - "v2/lean/**"
+      - "lean/**"
+      - ".github/workflows/semaev5-contract.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: semaev5-contract-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  ELAN_VERSION: v4.2.3
+  ELAN_SHA256: df0b2b3a439961ffcbb3985214365ffe40f49bc871df04dff268c7d8e21ca8b2
+
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Free disk space
+        shell: bash
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL || true
+          df -h /
+
+      - name: Add swap for Lean compilation
+        shell: bash
+        run: |
+          sudo swapoff -a || true
+          dir=/mnt
+          [ -d /mnt ] && [ "$(df --output=avail -BG /mnt | tail -1 | tr -dc 0-9)" -ge 20 ] || dir=/
+          sudo fallocate -l 12G "$dir/swapfile-semaev5"
+          sudo chmod 600 "$dir/swapfile-semaev5"
+          sudo mkswap "$dir/swapfile-semaev5"
+          sudo swapon "$dir/swapfile-semaev5"
+          free -h
+          df -h / /mnt || true
+
+      - name: Cache elan
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.elan
+          key: semaev5-elan-${{ hashFiles('lean/lean-toolchain') }}
+
+      - name: Install pinned elan
+        shell: bash
+        run: |
+          if [ ! -x "$HOME/.elan/bin/elan" ]; then
+            curl --fail --location --proto '=https' --tlsv1.2 \
+              --output "$RUNNER_TEMP/elan.tar.gz" \
+              "https://github.com/leanprover/elan/releases/download/${ELAN_VERSION}/elan-x86_64-unknown-linux-gnu.tar.gz"
+            echo "${ELAN_SHA256}  $RUNNER_TEMP/elan.tar.gz" | sha256sum --check
+            mkdir -p "$RUNNER_TEMP/elan"
+            tar -xzf "$RUNNER_TEMP/elan.tar.gz" -C "$RUNNER_TEMP/elan"
+            "$RUNNER_TEMP/elan/elan-init" -y --no-modify-path --default-toolchain none
+          fi
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Fetch Mathlib cache
+        working-directory: lean
+        shell: bash
+        run: lake exe cache get 2>&1 | tee "$RUNNER_TEMP/semaev5-cache.log"
+
+      - name: Build version-1 dependency project
+        working-directory: lean
+        shell: bash
+        run: |
+          set -o pipefail
+          lake build 2>&1 | tee "$RUNNER_TEMP/semaev5-base-build.log"
+
+      - name: Build only L157 and its imported dependencies
+        working-directory: v2/lean
+        shell: bash
+        run: |
+          set -o pipefail
+          lake build ECDLPv2.L157_Semaev5_AlgorithmContract 2>&1 | tee "$RUNNER_TEMP/semaev5-l157-build.log"
+
+      - name: Print the L157 axiom dependencies
+        working-directory: v2/lean
+        shell: bash
+        run: |
+          set -o pipefail
+          lake env lean ECDLPv2/L157_Semaev5_AlgorithmContract.lean 2>&1 | tee "$RUNNER_TEMP/semaev5-l157-axioms.log"
+
+      - name: Upload independent L157 logs
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: semaev5-l157-logs
+          path: |
+            ${{ runner.temp }}/semaev5-cache.log
+            ${{ runner.temp }}/semaev5-base-build.log
+            ${{ runner.temp }}/semaev5-l157-build.log
+            ${{ runner.temp }}/semaev5-l157-axioms.log
+          if-no-files-found: ignore
+          retention-days: 30
